@@ -37,3 +37,6 @@ __pycache/
 OBadgeNS.code-workspace
 *.swp
 *~obns.env
+
+# Local notes / plans — не синхронизировать с GitHub
+/nvs/

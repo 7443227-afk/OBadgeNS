@@ -1,12 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-import base64
-import hashlib
-import hmac
 import json
-import secrets
-import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -15,10 +10,10 @@ import httpx
 
 from fastapi import Depends, FastAPI, Form, Request, UploadFile, File, HTTPException, Body
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, Response, FileResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response, FileResponse
 from fastapi.templating import Jinja2Templates
 
-from app.config import BAKED_DIR, DATA_BASE, ISSUED_DIR, get_auth_password, get_auth_secret, get_auth_username, get_blockchain_verify_base_url, get_default_anchoring_provider, get_evm_chain_id, get_evm_contract_address, get_evm_explorer_tx_url_template, get_max_png_upload_bytes, get_public_base_url, validate_production_security_config
+from app.config import BAKED_DIR, DATA_BASE, ISSUED_DIR, get_blockchain_verify_base_url, get_default_anchoring_provider, get_evm_chain_id, get_evm_contract_address, get_evm_explorer_tx_url_template, get_max_png_upload_bytes, get_public_base_url, validate_production_security_config
 from app.database import delete_assertion_record, import_assertions_from_directory, sync_assertion_record
 from app.issuer import issue_badge, issue_baked_badge, normalize_email, normalize_name, make_search_hash, enregistrer_evenement_audit
 from app.openbadges_checks import check_assertion
@@ -30,10 +25,11 @@ from app.proofs.audit_repository import AuditRepository
 from app.proofs.blockchain_revocation_repository import BlockchainRevocationRepository
 from app.proofs.repository import ProofRepository
 from app.proofs.revocation_repository import RevocationRepository
-from app.security import MAX_REMOTE_JSON_BYTES, MAX_REMOTE_REDIRECTS, SSRFProtectionError, validate_public_http_url
+from app.security import AUTH_COOKIE_NAME, MAX_REMOTE_JSON_BYTES, MAX_REMOTE_REDIRECTS, SSRFProtectionError, _make_auth_cookie, require_admin, validate_public_http_url
 from app.upload_limits import ensure_image_pixels_within_limit, read_upload_limited
 from app.verifier import deep_verify_baked_badge, verify_badge, verify_baked_badge
 from app.qr import credential_hash_to_bytes32_hex, make_blockchain_verification_url
+from app.routes.auth import router as auth_router
 from app.routes.badge_constructor import router as badge_constructor_router
 
 
@@ -59,65 +55,8 @@ def _compose_public_base_url() -> str:
 
 BASE_URL = _compose_public_base_url()
 OB_CONTENT_TYPE = 'application/ld+json; charset=utf-8; profile="https://w3id.org/openbadges/v2"'
-AUTH_COOKIE_NAME = "obns_auth"
-AUTH_COOKIE_MAX_AGE = 60 * 60 * 8
-
-
-def _auth_signature(payload: str) -> str:
-    digest = hmac.new(get_auth_secret().encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).digest()
-    return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
-
-
-def _make_auth_cookie(username: str) -> str:
-    issued_at = str(int(time.time()))
-    payload = base64.urlsafe_b64encode(f"{username}:{issued_at}".encode("utf-8")).decode("ascii").rstrip("=")
-    return f"{payload}.{_auth_signature(payload)}"
-
-
-def _decode_auth_cookie(cookie_value: str | None) -> str | None:
-    if not cookie_value or "." not in cookie_value:
-        return None
-
-    payload, signature = cookie_value.rsplit(".", 1)
-    if not hmac.compare_digest(signature, _auth_signature(payload)):
-        return None
-
-    try:
-        padded_payload = payload + "=" * (-len(payload) % 4)
-        decoded = base64.urlsafe_b64decode(padded_payload.encode("ascii")).decode("utf-8")
-        username, issued_at_raw = decoded.rsplit(":", 1)
-        issued_at = int(issued_at_raw)
-    except Exception:
-        return None
-
-    if int(time.time()) - issued_at > AUTH_COOKIE_MAX_AGE:
-        return None
-    return username
-
-
-def _is_auth_cookie_valid(request: Request) -> bool:
-    return _decode_auth_cookie(request.cookies.get(AUTH_COOKIE_NAME)) == get_auth_username()
-
-
-def require_admin(request: Request) -> None:
-    """Protège les routes administrateur même sans reverse proxy Nginx.
-
-    Nginx `auth_request` reste utile comme première barrière, mais les endpoints
-    sensibles doivent aussi refuser directement les appels FastAPI non autorisés.
-    """
-    if not _is_auth_cookie_valid(request):
-        raise HTTPException(status_code=401, detail="Authentication required")
-
-
+app.include_router(auth_router)
 app.include_router(badge_constructor_router, dependencies=[Depends(require_admin)])
-
-
-def _safe_next_url(next_url: str | None) -> str:
-    if not next_url or not next_url.startswith("/") or next_url.startswith("//"):
-        return "/"
-    if next_url.startswith("/auth/"):
-        return "/"
-    return next_url
 
 
 # ---------------------------------------------------------------------------
@@ -135,63 +74,6 @@ app.add_middleware(
 async def index(request: Request):
     """Affiche la nouvelle console d'administration OBadgeNS."""
     return templates.TemplateResponse("index.html", {"request": request})
-
-
-@app.get("/auth/login", response_class=HTMLResponse)
-async def auth_login_page(request: Request, next: str | None = None):
-    """Affiche la page de connexion utilisée par Nginx auth_request."""
-    next_url = _safe_next_url(next)
-    if _is_auth_cookie_valid(request):
-        return RedirectResponse(url=next_url, status_code=303)
-    return templates.TemplateResponse("auth_login.html", {"request": request, "error": None, "next_url": next_url})
-
-
-@app.post("/auth/login")
-async def auth_login_submit(
-    request: Request,
-    username: str = Form(...),
-    password: str = Form(...),
-    next_url: str = Form("/"),
-):
-    """Valide les identifiants et pose la session cookie vérifiée par Nginx."""
-    target_url = _safe_next_url(next_url)
-    credentials_ok = secrets.compare_digest(username, get_auth_username()) and secrets.compare_digest(
-        password,
-        get_auth_password(),
-    )
-    if not credentials_ok:
-        return templates.TemplateResponse(
-            "auth_login.html",
-            {"request": request, "error": "Identifiant ou mot de passe incorrect", "next_url": target_url},
-            status_code=401,
-        )
-
-    response = RedirectResponse(url=target_url, status_code=303)
-    response.set_cookie(
-        AUTH_COOKIE_NAME,
-        _make_auth_cookie(username),
-        max_age=AUTH_COOKIE_MAX_AGE,
-        httponly=True,
-        secure=True,
-        samesite="lax",
-    )
-    return response
-
-
-@app.get("/auth/check")
-async def auth_check(request: Request):
-    """Endpoint interne pour Nginx auth_request : 204 si autorisé, 401 sinon."""
-    if _is_auth_cookie_valid(request):
-        return Response(status_code=204)
-    return Response(status_code=401)
-
-
-@app.get("/auth/logout")
-async def auth_logout():
-    """Supprime la cookie de session et renvoie vers la page de connexion."""
-    response = RedirectResponse(url="/auth/login", status_code=303)
-    response.delete_cookie(AUTH_COOKIE_NAME)
-    return response
 
 
 @app.get("/verify/badge/{assertion_id}", response_class=HTMLResponse)

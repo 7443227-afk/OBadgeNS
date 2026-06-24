@@ -1,30 +1,94 @@
-# OBadgeNS — Open Badges OBadgeNS
+# OBadgeNS — Open Badges issuer, verifier and optional blockchain anchor
 
-OBadgeNS est une application FastAPI légère pour émettre, gérer et vérifier des badges conformes au modèle **Open Badges 2.0**. Le projet cible les usages OBadgeNS : émission individuelle ou groupée, badges PNG baked, QR de vérification, registre local SQLite, preuves locales déterministes et ancrage blockchain optionnel.
+OBadgeNS is a FastAPI-based **Open Badges 2.0** issuer and verifier with baked PNG credentials, QR verification, local deterministic proofs, revocation support and optional EVM anchoring.
 
-## Fonctionnalités principales
+The project is designed as a pragmatic Web2/Web3 credential workflow: operators can issue and manage badges through an authenticated console, while recipients and verifiers can validate HostedBadge assertions, baked PNGs, QR pages and opaque blockchain hashes without exposing personal data on-chain.
 
-- Émission d'assertions Open Badges 2.0 (`POST /issue`).
-- Émission de badges PNG baked (`POST /issue-baked`) avec chunk `openbadges`.
-- QR code visible sur les PNG, pointant vers une page publique de vérification mobile.
-- Constructeur opérateur de modèles de badges : schémas, textes dynamiques, fond PNG, QR configurable, prévisualisation, modification et duplication.
-- Émission depuis un modèle (`POST /badge-constructor/templates/{template_id}/issue-baked`).
-- Émission groupée CSV/XLSX : prévisualisation, émission partielle contrôlée, archive ZIP, rapport CSV et historique SQLite.
-- Bureau de vérification administrateur (`GET /verify-desk`) pour analyser un PNG et retrouver les informations utiles.
-- Vérification publique par ID, QR, page humaine, assertion HostedBadge ou upload PNG.
-- Registre SQLite local pour l'administration, la recherche, les preuves, les révocations, l'audit et l'ancrage.
-- Preuve locale déterministe : canonicalisation, hash SHA-256, table `credential_proofs`.
-- Révocation locale et révocation blockchain optionnelle.
-- Ancrage blockchain optionnel via providers `mock` ou `evm` et contrats Hardhat dans `blockchain/`.
-- Protection des routes opérateur par cookie applicative FastAPI, compatible avec Nginx `auth_request` en production.
-- Politique RGPD par défaut : email complet non intégré dans l'assertion publique ni dans le PNG baked.
+## Why it matters
 
-## Structure du projet
+OBadgeNS demonstrates three production-oriented capabilities:
+
+1. Building a real FastAPI product, not only a demo script.
+2. Understanding Open Badges, verification, privacy and operational constraints.
+3. Connecting Web2 credential workflows with optional blockchain anchoring in a pragmatic way.
+
+## Features
+
+- Open Badges 2.0 assertion issuance (`POST /issue`).
+- Baked PNG badge issuance (`POST /issue-baked`) using the `openbadges` PNG chunk.
+- Visible QR code on PNG badges, pointing to a public mobile verification page.
+- Operator badge template builder: schemas, dynamic text, PNG background, configurable QR, preview, edit and duplication.
+- Template-based issuance (`POST /badge-constructor/templates/{template_id}/issue-baked`).
+- CSV/XLSX batch issuance: preview, controlled partial issuance, ZIP archive, CSV report and SQLite history.
+- Admin verification desk (`GET /verify-desk`) for PNG inspection and related credential lookup.
+- Public verification by ID, QR, human-readable page, HostedBadge assertion or PNG upload.
+- Local SQLite registry for administration, search, proofs, revocation, audit trail and anchoring.
+- Deterministic local proof: canonicalization, SHA-256 hash and `credential_proofs` registry table.
+- Local revocation and optional blockchain revocation.
+- Optional blockchain anchoring through `mock` or `evm` providers and Hardhat contracts in `blockchain/`.
+- FastAPI cookie-based operator authentication, compatible with Nginx `auth_request` in production.
+- Privacy-by-default policy: the full email address is not embedded in the public assertion or baked PNG by default.
+
+## 5-minute quick start
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp obns.env.example obns.env
+./obns.sh start
+```
+
+Then open the local FastAPI app, usually at `http://127.0.0.1:8000`.
+
+Useful local commands:
+
+```bash
+./obns.sh status
+./obns.sh logs
+./obns.sh stop
+```
+
+## Architecture
+
+```text
+Operator UI → FastAPI → SQLite registry
+      │           │
+      │           ├─ Open Badges JSON / baked PNG
+      │           ├─ QR verification pages
+      │           └─ optional EVM anchoring
+      │
+Public verifier → HostedBadge / PNG upload / QR page
+```
+
+## Security and privacy
+
+- Never commit `.env`, `obns.env`, `runtime-data/`, generated assertions, baked PNGs, SQLite registry databases, TLS certificates, logs or backups.
+- Generate strong values for `OBNS_AUTH_PASSWORD`, `OBNS_AUTH_SECRET` and `OBNS_SEARCH_PEPPER`.
+- Admin/operator routes require FastAPI authentication and can also be protected by Nginx `auth_request`.
+- By default, the full recipient email is not written to the public assertion or baked PNG (`OBNS_EMBED_ADMIN_RECIPIENT=false`).
+- The local SQLite registry may contain administrative personal data and must be treated as sensitive runtime data.
+- Remote HostedBadge verification applies SSRF protection before outbound HTTP requests.
+- Optional EVM anchoring stores only opaque credential hashes on-chain, not personal data.
+
+## Screenshots
+
+Screenshots/GIFs are planned for the portfolio packaging phase:
+
+- admin console;
+- badge constructor;
+- QR verification page;
+- blockchain/proof section.
+
+## License
+
+Apache License 2.0. See [`LICENSE`](LICENSE).
+
+## Project structure
 
 ```text
 OBadgeNS/
 ├── app/                         # Application FastAPI
-│   ├── main.py                  # Routes principales, auth, API admin, HostedBadge
+│   ├── main.py                  # FastAPI app setup, public/admin APIs, HostedBadge
 │   ├── issuer.py                # Émission d'assertions et PNG baked
 │   ├── verifier.py              # Vérification JSON/PNG
 │   ├── baker.py                 # Injection/extraction du chunk PNG openbadges
@@ -45,7 +109,7 @@ OBadgeNS/
 └── obns.sh                   # Script local de gestion serveur
 ```
 
-Les dossiers et fichiers runtime (`data/issued/`, `data/baked/`, `data/registry.db`, `runtime-data/`, `.env`, `obns.env`, certificats, logs) ne doivent pas être versionnés.
+Runtime directories and files (`data/issued/`, `data/baked/`, `data/registry.db`, `runtime-data/`, `.env`, `obns.env`, certificates, logs) must not be committed.
 
 ## Documentation maintenue
 
