@@ -8,18 +8,17 @@ from typing import Any
 
 import httpx
 
-from fastapi import Depends, FastAPI, Form, Request, UploadFile, File, HTTPException, Body
+from fastapi import Depends, FastAPI, Form, Request, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi.templating import Jinja2Templates
 
 from app.config import BAKED_DIR, DATA_BASE, ISSUED_DIR, get_blockchain_verify_base_url, get_default_anchoring_provider, get_evm_chain_id, get_evm_contract_address, get_evm_explorer_tx_url_template, get_max_png_upload_bytes, get_public_base_url, validate_production_security_config
-from app.database import delete_assertion_record, import_assertions_from_directory, sync_assertion_record
+from app.database import import_assertions_from_directory
 from app.issuer import normalize_email, normalize_name, make_search_hash, enregistrer_evenement_audit
 from app.openbadges_checks import check_assertion
 from app.proofs import HashService
 from app.proofs.anchoring_repository import AnchoringRepository
-from app.proofs.anchoring_service import AnchoringService
 from app.proofs.anchoring_providers import EvmAnchoringProvider, get_anchoring_provider
 from app.proofs.audit_repository import AuditRepository
 from app.proofs.blockchain_revocation_repository import BlockchainRevocationRepository
@@ -30,6 +29,7 @@ from app.upload_limits import ensure_image_pixels_within_limit, read_upload_limi
 from app.verifier import deep_verify_baked_badge, verify_badge, verify_baked_badge
 from app.qr import credential_hash_to_bytes32_hex, make_blockchain_verification_url
 from app.routes.auth import router as auth_router
+from app.routes.admin import create_admin_router
 from app.routes.badge_constructor import router as badge_constructor_router
 from app.routes.issue import router as issue_router
 from app.routes.verify_pages import create_verify_pages_router
@@ -920,328 +920,31 @@ def _dashboard_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-@app.get("/api/dashboard/stats", dependencies=[Depends(require_admin)])
-async def api_dashboard_stats():
-    records = _list_badge_records()
-    return _dashboard_stats(records)
-
-
-@app.get("/api/badges", dependencies=[Depends(require_admin)])
-async def api_list_badges():
-    records = _list_badge_records()
-    return {"items": records, "stats": _dashboard_stats(records)}
-
-
-@app.get("/api/badges/search", dependencies=[Depends(require_admin)])
-async def api_search_badges(query: str):
-    records = _list_badge_records()
-    matched = [record for record in records if _matches_search_query(record, query)]
-    return {
-        "items": matched,
-        "stats": _dashboard_stats(matched),
-        "query": query,
-        "mode": "email" if _is_probable_email(query) else "name-or-text",
-    }
-
-
-@app.post("/api/verify-desk/png", dependencies=[Depends(require_admin)])
-async def api_verify_desk_png(badge: UploadFile = File(...)):
-    """Workflow simplifié : upload PNG, vérification et recherche de certificats liés."""
-    png_data = await read_upload_limited(badge, get_max_png_upload_bytes(), label="PNG")
-    ensure_image_pixels_within_limit(png_data, label="PNG")
-    result = verify_baked_badge(png_data)
-
-    if not result.get("valid"):
-        return {
-            "valid": False,
-            "error": result.get("error", "Impossible de vérifier le PNG"),
-            "summary": None,
-            "related_badges": [],
-        }
-
-    assertion = result.get("assertion") or {}
-    assertion_id = _extract_assertion_id(assertion)
-    related_badges = _find_related_badges(assertion, current_assertion_id=assertion_id)
-    search_data = assertion.get("search", {}) if isinstance(assertion.get("search"), dict) else {}
-    admin_recipient = assertion.get("admin_recipient", {}) if isinstance(assertion.get("admin_recipient"), dict) else {}
-
-    return {
-        "valid": True,
-        "summary": result.get("summary"),
-        "assertion_id": assertion_id,
-        "assertion": assertion,
-        "issuer_check": _build_issuer_check(assertion),
-        "recipient_display": {
-            "name": admin_recipient.get("name") or "Non disponible",
-            "email": admin_recipient.get("email") or "Non disponible",
-            "issued_on": _format_display_date(assertion.get("issuedOn")),
-        },
-        "related_badges": related_badges,
-        "search_capabilities": {
-            "has_email_hash": bool(search_data.get("email_hash")),
-            "has_name_hash": bool(search_data.get("name_hash")),
-            "can_find_related_by_email": bool(search_data.get("email_hash")),
-            "can_find_related_by_name": bool(search_data.get("name_hash")),
-        },
-    }
-
-
-@app.get("/api/badges/{assertion_id}", dependencies=[Depends(require_admin)])
-async def api_get_badge(assertion_id: str):
-    record = _collect_badge_record(assertion_id)
-    if not record:
-        raise HTTPException(status_code=404, detail="Badge introuvable")
-
-    png_inspection = None
-    png_path = BAKED_DIR / f"{assertion_id}.png"
-    if png_path.exists():
-        png_inspection = verify_baked_badge(png_path.read_bytes())
-
-    return {
-        **record,
-        "png_preview_url": record["png_url"] if record.get("has_png") else None,
-        "png_inspection": png_inspection,
-    }
-
-
-@app.get("/api/badges/{assertion_id}/proof", dependencies=[Depends(require_admin)])
-async def api_get_badge_proof(assertion_id: str):
-    """Retourne la preuve locale associée à un badge."""
-
-    proof = ProofRepository().trouver_par_assertion(assertion_id)
-    if not proof:
-        raise HTTPException(status_code=404, detail="Preuve locale introuvable")
-
-    return {
-        "assertion_id": proof["assertion_id"],
-        "proof_version": proof["proof_version"],
-        "hash_algorithm": proof["hash_algorithm"],
-        "canonicalization": proof["canonicalization"],
-        "credential_hash": proof["credential_hash"],
-        "anchoring_status": proof["anchoring_status"],
-        "created_at": proof["created_at"],
-        "updated_at": proof["updated_at"],
-    }
-
-
-@app.post("/api/badges/{assertion_id}/revoke", dependencies=[Depends(require_admin)])
-async def api_revoke_badge(assertion_id: str, payload: dict[str, Any] | None = Body(default=None)):
-    """Marque un badge comme révoqué localement, avec publication blockchain optionnelle."""
-
-    if _collect_badge_record(assertion_id) is None:
-        raise HTTPException(status_code=404, detail="Badge introuvable")
-
-    payload = payload or {}
-    revocation = RevocationRepository().revoquer(
-        assertion_id,
-        reason_category=payload.get("reason_category"),
-        actor=payload.get("actor") or "admin",
+app.include_router(
+    create_admin_router(
+        require_admin_dependency=require_admin,
+        list_badge_records=_list_badge_records,
+        dashboard_stats=_dashboard_stats,
+        matches_search_query=_matches_search_query,
+        is_probable_email=_is_probable_email,
+        collect_badge_record=_collect_badge_record,
+        extract_assertion_id=_extract_assertion_id,
+        find_related_badges=_find_related_badges,
+        build_issuer_check=_build_issuer_check,
+        format_display_date=_format_display_date,
+        build_revocation_status=_build_revocation_status,
+        build_blockchain_revocation_status=_build_blockchain_revocation_status,
+        blockchain_revocation_summary=_blockchain_revocation_summary,
+        publish_blockchain_revocation=_publish_blockchain_revocation,
+        latest_transaction_for_provider=_latest_transaction_for_provider,
+        select_anchoring_summary_transaction=_select_anchoring_summary_transaction,
+        anchoring_provider_status=_anchoring_provider_status,
+        build_audit_trail=_build_audit_trail,
+        safe_load_json=_safe_load_json,
+        get_issued_dir=lambda: ISSUED_DIR,
+        get_baked_dir=lambda: BAKED_DIR,
     )
-    proof = ProofRepository().trouver_par_assertion(assertion_id)
-    enregistrer_evenement_audit(
-        "credential_revoked",
-        assertion_id=assertion_id,
-        credential_hash=proof.get("credential_hash") if proof else None,
-        actor=revocation.get("actor"),
-        payload={"reason_category": revocation.get("reason_category")},
-    )
-    blockchain_revocation = None
-    if payload.get("request_evm_revocation") is True:
-        if proof and proof.get("credential_hash"):
-            blockchain_revocation = _publish_blockchain_revocation(
-                assertion_id,
-                str(proof["credential_hash"]),
-                provider=str(payload.get("blockchain_provider") or "evm"),
-                actor=revocation.get("actor"),
-            )
-        else:
-            blockchain_revocation = BlockchainRevocationRepository().enregistrer(
-                assertion_id=assertion_id,
-                credential_hash="",
-                provider=str(payload.get("blockchain_provider") or "evm"),
-                status="failed",
-                error_message="Preuve locale introuvable : révocation blockchain impossible.",
-            )
-    return {
-        "assertion_id": revocation["assertion_id"],
-        "revoked": revocation["revoked"],
-        "reason_category": revocation["reason_category"],
-        "actor": revocation["actor"],
-        "created_at": revocation["created_at"],
-        "updated_at": revocation["updated_at"],
-        "blockchain_revocation": _blockchain_revocation_summary(blockchain_revocation),
-    }
-
-
-@app.get("/api/badges/{assertion_id}/revocation", dependencies=[Depends(require_admin)])
-async def api_get_badge_revocation(assertion_id: str):
-    """Retourne le statut de révocation locale associé à un badge."""
-
-    if _collect_badge_record(assertion_id) is None:
-        raise HTTPException(status_code=404, detail="Badge introuvable")
-
-    revocation_status = _build_revocation_status(assertion_id)
-    return {
-        "assertion_id": assertion_id,
-        **revocation_status,
-        "blockchain_revocation": _build_blockchain_revocation_status(assertion_id),
-    }
-
-
-@app.post("/api/badges/{assertion_id}/revoke/blockchain", dependencies=[Depends(require_admin)])
-async def api_revoke_badge_blockchain(assertion_id: str, payload: dict[str, Any] | None = Body(default=None)):
-    """Publie explicitement la révocation EVM d'un badge déjà révoqué localement."""
-
-    if _collect_badge_record(assertion_id) is None:
-        raise HTTPException(status_code=404, detail="Badge introuvable")
-    if not RevocationRepository().est_revoque(assertion_id):
-        raise HTTPException(status_code=409, detail="Révocation locale requise avant publication blockchain")
-    proof = ProofRepository().trouver_par_assertion(assertion_id)
-    if not proof:
-        raise HTTPException(status_code=404, detail="Preuve locale introuvable")
-
-    payload = payload or {}
-    stored = _publish_blockchain_revocation(
-        assertion_id,
-        str(proof["credential_hash"]),
-        provider=str(payload.get("provider") or "evm"),
-        actor=payload.get("actor") or "admin",
-    )
-    return {
-        "assertion_id": assertion_id,
-        "blockchain_revocation": _blockchain_revocation_summary(stored),
-    }
-
-
-@app.post("/api/badges/{assertion_id}/anchor", dependencies=[Depends(require_admin)])
-async def api_anchor_badge(assertion_id: str, payload: dict[str, Any] | None = Body(default=None)):
-    """Crée et traite une demande d'ancrage local pour un badge."""
-
-    if _collect_badge_record(assertion_id) is None:
-        raise HTTPException(status_code=404, detail="Badge introuvable")
-
-    payload = payload or {}
-    provider = payload.get("provider") or get_default_anchoring_provider()
-    actor = payload.get("actor") or "admin"
-    process_immediately = payload.get("process", True)
-    service = AnchoringService()
-
-    try:
-        transaction = service.demander_ancrage(assertion_id, provider=provider, actor=actor)
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-
-    if process_immediately:
-        transaction = service.traiter_transaction(transaction["id"], provider=provider, actor=actor)
-
-    return {
-        "assertion_id": assertion_id,
-        "transaction": transaction,
-    }
-
-
-@app.get("/api/badges/{assertion_id}/anchoring", dependencies=[Depends(require_admin)])
-async def api_get_badge_anchoring(assertion_id: str):
-    """Retourne les transactions d'ancrage locales associées à un badge."""
-
-    if _collect_badge_record(assertion_id) is None:
-        raise HTTPException(status_code=404, detail="Badge introuvable")
-
-    transactions = AnchoringRepository().lister_par_assertion(assertion_id)
-    latest = transactions[-1] if transactions else None
-    latest_mock = _latest_transaction_for_provider(transactions, "mock")
-    latest_evm = _latest_transaction_for_provider(transactions, "evm")
-    summary = _select_anchoring_summary_transaction(latest_mock, latest_evm, latest) if latest else None
-    return {
-        "assertion_id": assertion_id,
-        "latest_status": summary.get("status") if summary else "not_requested",
-        "latest_provider": summary.get("provider") if summary else None,
-        "mock": _anchoring_provider_status(latest_mock, provider="mock"),
-        "evm": _anchoring_provider_status(latest_evm, provider="evm"),
-        "items": transactions,
-    }
-
-
-@app.get("/api/badges/{assertion_id}/audit", dependencies=[Depends(require_admin)])
-async def api_get_badge_audit(assertion_id: str):
-    """Retourne l'historique d'audit local associé à un badge."""
-
-    if _collect_badge_record(assertion_id) is None:
-        raise HTTPException(status_code=404, detail="Badge introuvable")
-
-    audit_trail = _build_audit_trail(assertion_id)
-    return {
-        "assertion_id": assertion_id,
-        **audit_trail,
-    }
-
-
-@app.get("/api/badges/{assertion_id}/json", dependencies=[Depends(require_admin)])
-async def api_download_badge_json(assertion_id: str):
-    file_path = ISSUED_DIR / f"{assertion_id}.json"
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="JSON du badge introuvable")
-    return FileResponse(file_path, media_type="application/json", filename=f"{assertion_id}.json")
-
-
-@app.get("/api/badges/{assertion_id}/png", dependencies=[Depends(require_admin)])
-async def api_download_badge_png(assertion_id: str):
-    file_path = BAKED_DIR / f"{assertion_id}.png"
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="PNG du badge introuvable")
-    return FileResponse(file_path, media_type="image/png", filename=f"{assertion_id}.png")
-
-
-@app.get("/api/badges/{assertion_id}/inspect", dependencies=[Depends(require_admin)])
-async def api_inspect_badge_png(assertion_id: str):
-    file_path = BAKED_DIR / f"{assertion_id}.png"
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="PNG du badge introuvable")
-    return verify_baked_badge(file_path.read_bytes())
-
-
-@app.put("/api/badges/{assertion_id}", dependencies=[Depends(require_admin)])
-async def api_update_badge(assertion_id: str, payload: dict[str, Any] = Body(...)):
-    file_path = ISSUED_DIR / f"{assertion_id}.json"
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="Badge introuvable")
-
-    assertion = _safe_load_json(file_path)
-    if not assertion or assertion.get("type") != "Assertion":
-        raise HTTPException(status_code=400, detail="Assertion de badge invalide")
-
-    updated_assertion = payload.get("assertion") if isinstance(payload.get("assertion"), dict) else payload
-    if updated_assertion.get("type") != "Assertion":
-        raise HTTPException(status_code=400, detail="La charge utile doit être une assertion Open Badges")
-
-    updated_assertion["id"] = assertion.get("id")
-    if assertion.get("url"):
-        updated_assertion["url"] = assertion.get("url")
-
-    file_path.write_text(json.dumps(updated_assertion, ensure_ascii=False, indent=2), encoding="utf-8")
-    sync_assertion_record(assertion_id, updated_assertion)
-    record = _collect_badge_record(assertion_id, updated_assertion)
-    return {"status": "updated", "item": record}
-
-
-@app.delete("/api/badges/{assertion_id}", dependencies=[Depends(require_admin)])
-async def api_delete_badge(assertion_id: str):
-    json_path = ISSUED_DIR / f"{assertion_id}.json"
-    png_path = BAKED_DIR / f"{assertion_id}.png"
-
-    deleted = []
-    if json_path.exists():
-        json_path.unlink()
-        delete_assertion_record(assertion_id)
-        deleted.append("json")
-    if png_path.exists():
-        png_path.unlink()
-        deleted.append("png")
-
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Badge introuvable")
-
-    return {"status": "deleted", "assertion_id": assertion_id, "deleted": deleted}
+)
 
 
 # ---------------------------------------------------------------------------
