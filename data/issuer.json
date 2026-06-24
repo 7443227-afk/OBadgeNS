@@ -1,0 +1,10 @@
+{
+  "@context": "https://w3id.org/openbadges/v2",
+  "id": "https://obadgens.example/issuers/main",
+  "type": "Issuer",
+  "name": "OBadgeNS",
+  "url": "https://obadgens.example",
+  "email": "contact@obadgens.example",
+  "description": "Profil de l'émetteur OBadgeNS pour l'émission de badges Open Badges 2.0.",
+  "image": "https://obadgens.example/assets/obns-badge.png"
+}

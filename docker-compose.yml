@@ -1,0 +1,20 @@
+services:
+  obns:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: obns:local
+    container_name: obns
+    restart: unless-stopped
+    ports:
+      - "${OBNS_BIND_PORT:-8000}:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./runtime-data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/issuers/main"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s

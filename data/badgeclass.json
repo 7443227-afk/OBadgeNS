@@ -1,0 +1,12 @@
+{
+  "@context": "https://w3id.org/openbadges/v2",
+  "id": "https://obadgens.example/badges/blockchain-foundations",
+  "type": "BadgeClass",
+  "name": "OBadgeNS Fondamentaux Blockchain",
+  "description": "Badge Open Badges émis par OBadgeNS pour la validation du parcours de formation Blockchain.",
+  "image": "https://obadgens.example/assets/obns-badge.png",
+  "criteria": {
+    "narrative": "L'apprenant a validé les exigences pédagogiques et les activités d'évaluation prévues par OBadgeNS."
+  },
+  "issuer": "https://obadgens.example/issuers/main"
+}

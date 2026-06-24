@@ -1,0 +1,5 @@
+nom,email,programme,reussi,course_name,issue_date,certificate_number,organisation,session,operator,couriel
+Alice Archive Test,alice.archive.test@example.org,AI Training,oui,AI Training,2026-05-13,BATCH-ARCHIVE-401,OBadgeNS,Session archive test,A. Operator,alice.archive.test@example.org
+Karim Archive Test,karim.archive.test@example.org,AI Training,oui,AI Training,2026-05-13,BATCH-ARCHIVE-402,OBadgeNS,Session archive test,A. Operator,karim.archive.test@example.org
+Paul Non Admis,paul.nonadmis.test@example.org,AI Training,non,AI Training,2026-05-13,BATCH-ARCHIVE-403,OBadgeNS,Session archive test,A. Operator,paul.nonadmis.test@example.org
+Ligne Email Invalide,,AI Training,oui,AI Training,2026-05-13,BATCH-ARCHIVE-404,OBadgeNS,Session archive test,A. Operator,

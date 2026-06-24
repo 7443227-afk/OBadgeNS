@@ -1,0 +1,39 @@
+# Ignore environment file containing secrets
+obns.env
+obns.env.backup*
+.env
+.env.*
+!.env.docker.example
+!.env.production.example
+
+# Docker runtime data mounted into /app/data
+runtime-data/
+docker/nginx/certs/*
+!docker/nginx/certs/.gitkeep
+
+# Generated OBadgeNS runtime data
+data/issued/
+data/baked/
+data/registry.db
+data/*.sqlite3
+data/test-baked.png
+
+# Ignore logs
+*.log
+
+# Ignore Python bytecode
+__pycache/
+*.py[cod]
+
+# Ignore pytest cache
+.pytest_cache/
+
+# Ignore local virtualenv
+.venv/
+
+# Ignore IDE files
+.vscode/
+.idea/
+OBadgeNS.code-workspace
+*.swp
+*~obns.env

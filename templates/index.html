@@ -1,0 +1,3736 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OBadgeNS Control Center</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #eef3f9;
+        --panel: #ffffff;
+        --panel-soft: #f8fbff;
+        --border: #dbe5f0;
+        --text: #0f172a;
+        --muted: #5b6b80;
+        --accent: #2563eb;
+        --accent-soft: #e8f0ff;
+        --nav-bg: #0f172a;
+        --nav-soft: #172235;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .app-shell {
+        min-height: 100vh;
+      }
+
+      .status-bar,
+      .content-card,
+      .sidebar-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        box-shadow: 0 0.5rem 1rem rgba(15, 23, 42, 0.06);
+      }
+
+      .status-chip {
+        background: var(--panel-soft);
+        border: 1px solid var(--border);
+        border-radius: 0.85rem;
+        padding: 0.45rem 0.7rem;
+        height: 100%;
+      }
+
+      .status-bar h1 {
+        font-size: 1rem;
+        line-height: 1.05;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .status-bar .text-muted {
+        font-size: 0.84rem;
+      }
+
+      .status-bar .badge {
+        font-size: 0.8rem;
+        padding: 0.35rem 0.55rem;
+      }
+
+      .top-actions .btn,
+      .top-actions .form-select {
+        padding-top: 0.22rem;
+        padding-bottom: 0.22rem;
+        padding-left: 0.55rem;
+        padding-right: 0.55rem;
+        font-size: 0.8rem;
+        line-height: 1.2;
+      }
+
+      .top-actions .form-select {
+        min-width: 108px !important;
+        max-width: 118px;
+        border-radius: 999px;
+      }
+
+      .top-actions {
+        flex-wrap: nowrap !important;
+      }
+
+      .status-compact {
+        font-size: 0.88rem;
+        line-height: 1.15;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .status-bar.compact-header {
+        padding-top: 0.85rem !important;
+        padding-bottom: 0.85rem !important;
+      }
+
+      .compact-header .header-row {
+        margin-bottom: 0.45rem !important;
+      }
+
+      .compact-header .status-grid {
+        --bs-gutter-x: 0.65rem;
+        --bs-gutter-y: 0.65rem;
+      }
+
+      .compact-header .stats-grid {
+        --bs-gutter-x: 0.65rem;
+        --bs-gutter-y: 0.65rem;
+        margin-top: 0.35rem !important;
+      }
+
+      .compact-header .stat-card .card-body {
+        padding: 0.5rem 0.7rem;
+      }
+
+      .compact-header .stat-card .fs-4 {
+        font-size: 1.15rem !important;
+        line-height: 1.05;
+      }
+
+      .compact-header .stat-card .small.mono {
+        font-size: 0.82rem !important;
+        line-height: 1.15;
+        word-break: break-word;
+      }
+
+      .compact-header .stat-card .card-body > .fw-semibold,
+      .compact-header .stat-card .card-body > .fs-4 {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .compact-header .stat-card .card-body > .text-muted {
+        font-size: 0.72rem !important;
+        line-height: 1.05;
+        margin-bottom: 0.1rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .compact-header .title-block {
+        max-width: 860px;
+      }
+
+      .compact-header .title-block p {
+        margin-top: 0.15rem;
+      }
+
+      .compact-header .title-block .d-flex {
+        margin-bottom: 0 !important;
+      }
+
+      .compact-header #statusSummaryRow,
+      .compact-header #statsRow {
+        align-items: stretch;
+      }
+
+      .sidebar-card {
+        background: linear-gradient(180deg, var(--nav-bg), var(--nav-soft));
+        color: #e5eefb;
+      }
+
+      .sidebar-title,
+      .sidebar-card .text-muted {
+        color: #9fb1ca !important;
+      }
+
+      .menu-btn {
+        width: 100%;
+        text-align: left;
+        border: 1px solid rgba(191, 219, 254, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        color: #e5eefb;
+        border-radius: 0.85rem;
+        padding: 0.9rem 1rem;
+        margin-bottom: 0.65rem;
+        transition: 0.2s ease;
+      }
+
+      .menu-btn:hover,
+      .menu-btn.active {
+        background: rgba(37, 99, 235, 0.22);
+        border-color: rgba(96, 165, 250, 0.5);
+      }
+
+      .content-card {
+        min-height: 74vh;
+      }
+
+      .table-wrap {
+        max-height: 64vh;
+        overflow: auto;
+      }
+
+      .json-box {
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 0.75rem;
+        padding: 1rem;
+        min-height: 220px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .badge-preview {
+        max-width: 100%;
+        max-height: 260px;
+        border-radius: 0.75rem;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+      }
+
+      .constructor-preview-stage {
+        position: relative;
+        display: inline-block;
+        max-width: none;
+        transform-origin: top left;
+      }
+
+      .constructor-preview-stage .badge-preview {
+        display: block;
+        max-width: none;
+        max-height: none;
+      }
+
+      .constructor-preview-workbench {
+        overflow: auto;
+        max-height: 72vh;
+        padding: 1rem;
+        border: 1px dashed #cbd5e1;
+        border-radius: 0.85rem;
+        background: #f8fafc;
+      }
+
+      .constructor-precision-toolbar {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+
+      .constructor-nudge-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 3.2rem);
+        gap: 0.25rem;
+        align-items: center;
+        justify-content: end;
+      }
+
+      .constructor-nudge-grid .btn {
+        padding-left: 0;
+        padding-right: 0;
+      }
+
+      .constructor-form-section {
+        border: 1px solid var(--border);
+        border-radius: 0.85rem;
+        padding: 0.85rem;
+        margin-bottom: 0.85rem;
+        background: var(--panel-soft);
+      }
+
+      .constructor-form-section-title {
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.035em;
+        color: var(--muted);
+        margin-bottom: 0.6rem;
+      }
+
+      .constructor-post-save-actions {
+        border: 1px solid #bfdbfe;
+        background: #eff6ff;
+        border-radius: 0.85rem;
+        padding: 0.85rem;
+      }
+
+      .constructor-nudge-grid .nudge-spacer {
+        width: 3.2rem;
+        height: 2rem;
+      }
+
+      .constructor-overlay-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .constructor-overlay-handle {
+        position: absolute;
+        min-width: 44px;
+        max-width: 180px;
+        padding: 0.28rem 0.48rem;
+        border: 2px dashed #2563eb;
+        border-radius: 0.35rem;
+        background: rgba(255, 255, 255, 0.9);
+        color: #0f172a;
+        font-size: 0.82rem;
+        line-height: 1.1;
+        box-shadow: 0 0.25rem 0.6rem rgba(15, 23, 42, 0.16);
+        cursor: move;
+        pointer-events: auto;
+        user-select: none;
+        touch-action: none;
+        transform: translate(-50%, -50%);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .constructor-overlay-handle.active {
+        border-style: solid;
+        background: rgba(232, 240, 255, 0.92);
+        outline: 3px solid rgba(37, 99, 235, 0.28);
+      }
+
+      .constructor-qr-handle {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px dashed #16a34a;
+        border-radius: 0.45rem;
+        background: rgba(220, 252, 231, 0.38);
+        color: #14532d;
+        font-weight: 700;
+        font-size: 0.78rem;
+        box-shadow: 0 0.25rem 0.6rem rgba(15, 23, 42, 0.16);
+        cursor: move;
+        pointer-events: auto;
+        user-select: none;
+        touch-action: none;
+      }
+
+      .constructor-qr-handle::after {
+        content: '';
+        position: absolute;
+        inset: 0.35rem;
+        border: 1px solid rgba(22, 163, 74, 0.55);
+        border-radius: 0.25rem;
+      }
+
+      .table tbody tr {
+        cursor: pointer;
+      }
+
+      .table tbody tr.table-active {
+        --bs-table-bg: #e8f0ff;
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+
+      .view-pane {
+        display: none;
+      }
+
+      .view-pane.active {
+        display: block;
+      }
+
+      .section-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .filter-box {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(191, 219, 254, 0.12);
+        border-radius: 0.85rem;
+        padding: 0.8rem;
+      }
+
+      .registry-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      .registry-filters {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      @media (max-width: 1366px) {
+        .container-fluid {
+          max-width: 1280px;
+        }
+
+        .status-bar h1 {
+          font-size: 1.08rem;
+        }
+
+        .compact-header .title-block {
+          max-width: 620px;
+        }
+
+        .content-card {
+          min-height: auto;
+        }
+
+        .table-wrap {
+          max-height: 52vh;
+        }
+
+        .json-box {
+          min-height: 180px;
+        }
+      }
+
+      @media (max-width: 1194px) {
+        .status-bar,
+        .content-card,
+        .sidebar-card {
+          border-radius: 0.85rem;
+        }
+
+        .sidebar-card {
+          position: sticky;
+          top: 1rem;
+        }
+
+        .menu-btn {
+          padding: 0.8rem 0.9rem;
+          font-size: 0.95rem;
+        }
+
+        .table {
+          font-size: 0.92rem;
+        }
+
+        .badge-preview {
+          max-height: 220px;
+        }
+
+        #assertionEditor {
+          min-height: 320px;
+        }
+      }
+
+      @media (max-width: 1024px) {
+        .app-shell {
+          padding-left: 0.25rem;
+          padding-right: 0.25rem;
+        }
+
+        .status-bar h1 {
+          font-size: 1.02rem;
+        }
+
+        .status-bar {
+          padding: 1rem !important;
+        }
+
+        .top-actions {
+          width: 100%;
+          flex-wrap: wrap !important;
+        }
+
+        .sidebar-card,
+        .content-card {
+          padding: 1rem !important;
+        }
+
+        .section-title {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .table-wrap {
+          max-height: none;
+        }
+
+        .table {
+          min-width: 880px;
+        }
+      }
+
+      @media (max-width: 820px) {
+        .menu-btn {
+          margin-bottom: 0.5rem;
+        }
+
+        #statusSummaryRow > div,
+        #statsRow > div {
+          flex: 0 0 100%;
+          max-width: 100%;
+        }
+
+        .badge-preview {
+          max-height: 180px;
+        }
+      }
+
+      @media (min-width: 1200px) {
+        .compact-header .status-grid > div {
+          flex: 0 0 33.3333%;
+          max-width: 33.3333%;
+        }
+
+        .compact-header .stats-grid > div {
+          flex: 0 0 16.6667%;
+          max-width: 16.6667%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container-fluid py-4 app-shell">
+      <section class="mb-4">
+        <div class="status-bar compact-header p-3 p-md-4">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 header-row mb-3">
+            <div class="title-block">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge text-bg-dark">OBadgeNS</span>
+                <span class="badge text-bg-primary">Admin Workspace</span>
+              </div>
+              <h1 id="pageTitle" class="h3 mb-1">Espace de travail administrateur et élément courant</h1>
+            </div>
+            <div class="d-flex gap-2 flex-wrap top-actions align-items-center justify-content-start justify-content-xl-end">
+              <select id="languageSelect" class="form-select" style="min-width: 180px;">
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+                <option value="ru">Русский</option>
+              </select>
+              <a href="/verify-desk" class="btn btn-outline-primary">Bureau de vérification</a>
+              <a href="/legacy" class="btn btn-outline-secondary">Legacy page</a>
+              <a href="/auth/logout" class="btn btn-outline-danger">Déconnexion</a>
+            </div>
+          </div>
+          <div class="row status-grid g-3" id="statusSummaryRow">
+            <div class="col-12 col-lg-4">
+              <div class="status-chip">
+                <div id="labelCurrentBadge" class="small text-muted">Badge courant</div>
+                <div id="currentBadgeStatus" class="fw-semibold mono">Non sélectionné</div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-4">
+              <div class="status-chip">
+                <div id="labelCurrentView" class="small text-muted">Vue active</div>
+                <div id="currentViewStatus" class="fw-semibold status-compact">Registre des badges</div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-4">
+              <div class="status-chip">
+                <div id="labelSystem" class="small text-muted">Système</div>
+                <div id="baseUrlStatus" class="fw-semibold status-compact">Interface active</div>
+              </div>
+            </div>
+          </div>
+          <div class="row stats-grid g-3 mt-1" id="statsRow"></div>
+        </div>
+      </section>
+
+      <section class="row g-4">
+        <div class="col-12 col-xl-3">
+          <div class="sidebar-card p-3 p-md-4 h-100">
+            <div id="sidebarTitle" class="sidebar-title small text-uppercase mb-3">Menu d’actions</div>
+            <button class="menu-btn active" data-view="registryView" data-i18n="menuRegistry">Registre des badges</button>
+            <button class="menu-btn" data-view="inspectorView" data-i18n="menuInspector">Inspection et édition</button>
+            <button class="menu-btn" data-view="issueView" data-i18n="menuIssue">Émission de badge</button>
+            <button class="menu-btn" data-view="batchIssueView" data-i18n="menuBatchIssue">Émission groupée</button>
+            <button class="menu-btn" data-view="constructorView" data-i18n="menuConstructor">Constructeur de badge</button>
+            <button class="menu-btn" data-view="verifyView" data-i18n="menuVerify">Vérification et HostedBadge</button>
+            <a href="/verify-desk" class="menu-btn text-decoration-none d-block">Bureau de vérification</a>
+            <button class="menu-btn" data-view="systemView" data-i18n="menuSystem">Sortie système</button>
+            <hr class="border-secondary-subtle my-4" />
+            <div id="searchLabel" class="small text-muted mb-2">Recherche rapide</div>
+            <input id="searchInput" type="search" class="form-control mb-3" placeholder="Recherche par ID / identité" />
+            <div class="filter-box mb-3">
+              <div id="filterLabel" class="small text-muted mb-2">Filtres</div>
+              <div class="form-check mb-2">
+                <input id="filterJson" class="form-check-input" type="checkbox" />
+                <label id="filterJsonLabel" class="form-check-label" for="filterJson">JSON uniquement</label>
+              </div>
+              <div class="form-check mb-2">
+                <input id="filterPng" class="form-check-input" type="checkbox" />
+                <label id="filterPngLabel" class="form-check-label" for="filterPng">PNG uniquement</label>
+              </div>
+              <div class="form-check">
+                <input id="filterHosted" class="form-check-input" type="checkbox" />
+                <label id="filterHostedLabel" class="form-check-label" for="filterHosted">Hosted ready uniquement</label>
+              </div>
+            </div>
+            <button id="refreshBtn" class="btn btn-primary w-100">Actualiser les données</button>
+          </div>
+        </div>
+
+        <div class="col-12 col-xl-9">
+          <div class="content-card p-3 p-md-4">
+            <div id="registryView" class="view-pane active">
+              <div class="section-title">
+                <div>
+                  <h2 id="registryTitle" class="h5 mb-1">Registre des badges délivrés</h2>
+                  <p id="registryDesc" class="text-muted mb-0">Consultation, navigation dans l’archive et sélection rapide d’un élément.</p>
+                </div>
+                <div class="registry-toolbar">
+                  <div id="resultsCount" class="small text-muted">0 éléments</div>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="table align-middle table-hover" id="badgesTable">
+                  <thead class="table-light sticky-top">
+                    <tr>
+                      <th>Titulaire</th>
+                      <th>Email</th>
+                      <th>Badge</th>
+                      <th>Date</th>
+                      <th>Statut</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="badgesTbody">
+                    <tr><td colspan="6" class="text-center text-muted py-4">Chargement de la liste…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="inspectorView" class="view-pane">
+              <div class="section-title">
+                <div>
+                  <h2 id="inspectorTitle" class="h5 mb-1">Inspecteur / élément courant</h2>
+                  <p id="inspectorDesc" class="text-muted mb-0">Prévisualisation PNG, JSON, analyse du badge baked et édition de l’assertion.</p>
+                </div>
+              </div>
+
+              <div id="emptyInspector" class="text-muted">Aucun badge sélectionné.</div>
+
+              <div id="inspector" class="d-none">
+                <div class="row g-4">
+                  <div class="col-12 col-lg-5">
+                    <div class="border rounded-4 p-3 h-100 bg-light">
+                      <h3 id="previewTitle" class="h6">Aperçu PNG</h3>
+                      <div class="text-center mb-3">
+                        <img id="badgePreview" class="badge-preview" alt="Badge preview" />
+                      </div>
+                      <div class="small text-muted" id="badgeMeta"></div>
+                      <div class="form-check form-switch mt-3">
+                        <input id="revokeAlsoEvm" class="form-check-input" type="checkbox" />
+                        <label id="revokeAlsoEvmLabel" class="form-check-label small" for="revokeAlsoEvm">Publier aussi la révocation sur blockchain EVM</label>
+                        <div id="revokeAlsoEvmHelp" class="form-text">Optionnel. Action publique et irréversible ; aucune raison de révocation n’est publiée on-chain.</div>
+                      </div>
+                      <div class="d-flex gap-2 mt-3 flex-wrap">
+                        <a id="downloadJsonBtn" class="btn btn-outline-primary btn-sm" target="_blank">Télécharger JSON</a>
+                        <a id="downloadPngBtn" class="btn btn-outline-success btn-sm" target="_blank">Télécharger PNG</a>
+                        <a id="openVerifyPageBtn" class="btn btn-outline-secondary btn-sm" target="_blank">Open verification page</a>
+                        <button id="anchorLocalBtn" class="btn btn-outline-warning btn-sm">Demander un ancrage local</button>
+                        <button id="anchorEvmBtn" class="btn btn-outline-info btn-sm">Demander un ancrage blockchain réel</button>
+                        <button id="revokeLocalBtn" class="btn btn-outline-danger btn-sm">Révoquer le badge</button>
+                        <button id="revokeEvmBtn" class="btn btn-outline-danger btn-sm">Publier révocation EVM</button>
+                        <button id="inspectPngBtn" class="btn btn-outline-dark btn-sm">Analyser les champs PNG</button>
+                        <button id="deleteBtn" class="btn btn-outline-danger btn-sm">Supprimer</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-12 col-lg-7">
+                    <div class="border rounded-4 p-3 mb-3">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h3 id="editorTitle" class="h6 mb-0">JSON d’assertion éditable</h3>
+                        <button id="saveEditBtn" class="btn btn-sm btn-primary">Enregistrer les modifications</button>
+                      </div>
+                      <textarea id="assertionEditor" class="form-control mono" rows="14"></textarea>
+                    </div>
+                    <div class="border rounded-4 p-3">
+                      <h3 id="inspectionTitle" class="h6">Résultat de l’inspection</h3>
+                      <pre id="inspectionOutput" class="json-box mb-0">En attente d’une action…</pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="issueView" class="view-pane">
+              <div class="section-title">
+                <div>
+                  <h2 id="issueTitle" class="h5 mb-1">Émission de badge</h2>
+                  <p id="issueDesc" class="text-muted mb-0">Création d’une assertion JSON ou d’un PNG baked depuis un formulaire unique.</p>
+                </div>
+              </div>
+              <form id="issuePanelForm" class="mb-3">
+                <div class="mb-3">
+                  <label id="issueNameLabel" class="form-label" for="issueName">Nom</label>
+                  <input id="issueName" name="name" type="text" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                  <label id="issueEmailLabel" class="form-label" for="issueEmail">Email</label>
+                  <input id="issueEmail" name="email" type="email" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                  <label id="issueTemplateLabel" class="form-label" for="issueTemplate">Modèle de badge</label>
+                  <select id="issueTemplate" class="form-select">
+                    <option value="">Badge standard OBadgeNS</option>
+                  </select>
+                  <div class="form-text">Optionnel. Choisissez un modèle préparé dans le constructeur.</div>
+                </div>
+                <div id="issueTemplatePreviewWrap" class="border rounded-4 p-3 mb-3 d-none">
+                  <div class="fw-semibold mb-2">Aperçu du modèle sélectionné</div>
+                  <div class="text-center">
+                    <img id="issueTemplatePreview" class="badge-preview" alt="Aperçu du modèle sélectionné" />
+                  </div>
+                </div>
+                <div id="issueTemplateFields" class="border rounded-4 p-3 mb-3 d-none"></div>
+                <div class="mb-3">
+                  <label id="issueModeLabel" class="form-label" for="issueMode">Mode d’émission</label>
+                  <select id="issueMode" class="form-select">
+                    <option value="json">Assertion JSON</option>
+                    <option value="png">PNG baked</option>
+                  </select>
+                </div>
+                <div class="form-check form-switch mb-3">
+                  <input id="issueAnchorLocal" class="form-check-input" type="checkbox" />
+                  <label id="issueAnchorLocalLabel" class="form-check-label" for="issueAnchorLocal">Demander aussi un ancrage local mock après émission</label>
+                  <div id="issueAnchorLocalHelp" class="form-text">Optionnel. OBadgeNS créera la preuve locale puis lancera l’ancrage mock sans blockchain réelle.</div>
+                </div>
+                <div class="form-check form-switch mb-3">
+                  <input id="issueAnchorEvm" class="form-check-input" type="checkbox" />
+                  <label id="issueAnchorEvmLabel" class="form-check-label" for="issueAnchorEvm">Demander un ancrage blockchain réel après émission</label>
+                  <div id="issueAnchorEvmHelp" class="form-text">Optionnel et non bloquant. Nécessite une configuration EVM complète ; seul le hash du credential est envoyé on-chain.</div>
+                </div>
+                <div class="mb-3">
+                  <label id="issueBadgeImageLabel" class="form-label" for="issueBadgeImage">PNG personnalisé</label>
+                  <input id="issueBadgeImage" type="file" class="form-control" accept=".png" />
+                  <div id="issueBadgeImageHelp" class="form-text">Optionnel. Utilisez votre propre PNG ou le badge standard.</div>
+                </div>
+                <button id="issueSubmitBtn" type="submit" class="btn btn-success w-100">Émettre le badge</button>
+              </form>
+              <div id="issueStatus" class="small text-muted">Remplissez les champs et choisissez le mode d’émission.</div>
+              <div id="issueResultCard" class="border rounded-4 p-3 mt-3 bg-light d-none"></div>
+            </div>
+
+            <div id="batchIssueView" class="view-pane">
+              <div class="section-title">
+                <div>
+                  <h2 id="batchIssueTitle" class="h5 mb-1">Émission groupée de badges</h2>
+                  <p id="batchIssueDesc" class="text-muted mb-0">Choisissez un modèle, importez un CSV ou Excel (.xlsx), vérifiez les lignes puis lancez la génération des PNG baked.</p>
+                </div>
+              </div>
+
+              <div class="row g-4">
+                <div class="col-12 col-lg-5">
+                  <div class="border rounded-4 p-3 bg-light">
+                    <h3 class="h6">Paramètres d’émission</h3>
+                    <p class="small text-muted mb-3">Le fichier CSV ou Excel (.xlsx) doit contenir au minimum les colonnes nom/name, email et reussi/réussi/passed.</p>
+                    <form id="batchIssueForm">
+                      <div class="mb-3">
+                        <label class="form-label" for="batchTemplate">Modèle de badge</label>
+                        <select id="batchTemplate" class="form-select" required>
+                          <option value="">Chargement des modèles…</option>
+                        </select>
+                        <div class="form-text">Le modèle est obligatoire : l’émission groupée utilise les modèles visuels du constructeur.</div>
+                        <div id="batchTemplateRequirements" class="alert alert-info small mt-2 mb-0">Choisissez un modèle pour afficher les colonnes CSV attendues.</div>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label" for="batchCsvFile">Fichier CSV ou Excel (.xlsx) des participants</label>
+                        <input id="batchCsvFile" class="form-control" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+                        <div class="form-text">CSV : séparateurs virgule, point-virgule et tabulation. Excel : format .xlsx.</div>
+                      </div>
+                      <div class="d-flex gap-2 flex-wrap">
+                        <button id="batchPreviewBtn" class="btn btn-outline-primary" type="button">Prévisualiser le fichier</button>
+                        <button id="batchGenerateBtn" class="btn btn-success" type="submit" disabled>Générer les badges</button>
+                        <a id="batchTemplateDownloadLink" class="btn btn-outline-secondary" href="/badge-constructor/batch-issue/template.xlsx">Télécharger le modèle Excel</a>
+                      </div>
+                    </form>
+                    <div id="batchIssueStatus" class="small text-muted mt-3">Choisissez un modèle et un CSV, puis lancez la prévisualisation.</div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-lg-7">
+                  <div id="batchSummaryCard" class="border rounded-4 p-3 mb-3 d-none"></div>
+                  <div class="border rounded-4 p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
+                      <h3 class="h6 mb-0">Lignes CSV</h3>
+                      <span id="batchRowsCount" class="small text-muted">Aucune prévisualisation</span>
+                    </div>
+                    <div class="table-responsive">
+                      <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                          <tr>
+                            <th>#</th>
+                            <th>Statut</th>
+                            <th>Nom</th>
+                            <th>Email</th>
+                            <th>Erreurs</th>
+                          </tr>
+                        </thead>
+                        <tbody id="batchRowsTbody">
+                          <tr><td colspan="5" class="text-center text-muted py-3">Importez un CSV puis lancez la prévisualisation.</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div id="batchResultCard" class="border rounded-4 p-3 bg-light d-none"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="constructorView" class="view-pane">
+              <div class="section-title">
+                <div>
+                  <h2 class="h5 mb-1">Constructeur de badge</h2>
+                  <p class="text-muted mb-0">Création de schémas, modèles visuels, textes superposés et aperçu PNG avec QR code.</p>
+                </div>
+                <button id="constructorRefreshBtn" class="btn btn-outline-primary btn-sm">Actualiser</button>
+              </div>
+              <div class="alert alert-primary border-0 small mb-3">
+                <div class="fw-semibold mb-1">Flux conseillé pour créer un modèle fiable</div>
+                <ol class="mb-0 ps-3">
+                  <li>Créer ou vérifier le schéma métier avec les champs nécessaires.</li>
+                  <li>Choisir un fond PNG, puis placer le QR code et les textes.</li>
+                  <li>Utiliser l’aperçu, le glisser-déposer et le déplacement fin avant d’enregistrer.</li>
+                  <li>Tester le modèle en émission individuelle, puis en émission groupée.</li>
+                </ol>
+              </div>
+
+              <div class="row g-4">
+                <div class="col-12 col-lg-5">
+                  <div class="border rounded-4 p-3 mb-3">
+                    <h3 class="h6">Nouveau schéma</h3>
+                    <p class="small text-muted mb-3">Étape 1 — Définissez les informations que l’opérateur devra remplir lors de l’émission du badge.</p>
+                    <form id="schemaForm">
+                      <div class="mb-2">
+                        <label class="form-label" for="schemaName">Nom du programme / schéma</label>
+                        <input id="schemaName" class="form-control" required placeholder="Ex. Blockchain Foundations" />
+                        <div class="form-text">Exemple : nom de la formation ou du programme à certifier.</div>
+                      </div>
+                      <div class="form-check form-switch mb-2">
+                        <input id="schemaDefaultFields" class="form-check-input" type="checkbox" checked />
+                        <label class="form-check-label" for="schemaDefaultFields">Ajouter les champs opérateur par défaut</label>
+                        <div class="form-text">Ajoute automatiquement le cours, le numéro de certificat et la date d’émission.</div>
+                      </div>
+                      <div class="mb-2">
+                        <label class="form-label" for="schemaDescription">Description</label>
+                        <textarea id="schemaDescription" class="form-control" rows="2"></textarea>
+                        <div class="form-text">Optionnel. Cette note aide à reconnaître le schéma dans la liste.</div>
+                      </div>
+                      <div class="row g-2 mb-2">
+                        <div class="col-7">
+                          <label class="form-label" for="schemaFieldLabel">Champ initial</label>
+                          <input id="schemaFieldLabel" class="form-control" placeholder="Ex. Courriel" />
+                          <div class="form-text">Optionnel si les champs par défaut suffisent.</div>
+                        </div>
+                        <div class="col-5">
+                          <label class="form-label" for="schemaFieldType">Type</label>
+                          <select id="schemaFieldType" class="form-select">
+                            <option value="text">Texte</option>
+                            <option value="email">Email</option>
+                            <option value="number">Nombre</option>
+                            <option value="date">Date</option>
+                            <option value="textarea">Texte long</option>
+                          </select>
+                        </div>
+                      </div>
+                      <button class="btn btn-success w-100" type="submit">Créer le schéma</button>
+                    </form>
+                  </div>
+
+                  <div class="border rounded-4 p-3">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                      <h3 id="templateFormTitle" class="h6 mb-0">Nouveau modèle</h3>
+                      <div class="d-flex gap-2">
+                        <button id="templateSaveEditTopBtn" class="btn btn-sm btn-primary d-none" type="button">Enregistrer</button>
+                        <button id="templateCancelEditBtn" class="btn btn-sm btn-outline-secondary d-none" type="button">Annuler</button>
+                      </div>
+                    </div>
+                    <p class="small text-muted mb-3">Étape 2 — Préparez l’apparence du badge : informations du modèle, QR code, textes affichés et aperçu avant enregistrement.</p>
+                    <div class="alert alert-info small py-2 mb-3">
+                      <div class="fw-semibold">Conseil opérateur</div>
+                      Prévisualisez toujours le modèle après avoir déplacé un texte ou le QR code. L’enregistrement est volontairement bloqué si le dernier aperçu ne correspond plus aux réglages affichés.
+                    </div>
+                    <form id="templateForm">
+                      <div class="constructor-form-section">
+                        <div class="constructor-form-section-title">A. Informations du modèle</div>
+                      <div class="mb-2">
+                        <label class="form-label" for="templateName">Nom du modèle</label>
+                        <input id="templateName" class="form-control" required placeholder="Ex. Badge standard OBadgeNS" />
+                        <div class="form-text">Nom visible uniquement pour l’opérateur dans cette interface.</div>
+                      </div>
+                      <div class="mb-2">
+                        <label class="form-label" for="templateSchema">Données demandées lors de l’émission</label>
+                        <select id="templateSchema" class="form-select"></select>
+                        <div class="form-text">Choisissez le schéma qui fournit les champs disponibles pour les textes dynamiques.</div>
+                      </div>
+                      <div class="mb-2">
+                        <label class="form-label" for="templateBackgroundImage">Fond PNG du badge</label>
+                        <input id="templateBackgroundImage" class="form-control" type="file" accept=".png,image/png" />
+                        <div id="templateBackgroundHelp" class="form-text">Optionnel. Si aucun PNG n’est choisi, le fond standard OBadgeNS sera utilisé.</div>
+                        <button id="templateBackgroundResetBtn" class="btn btn-sm btn-outline-secondary mt-2 d-none" type="button">Utiliser le fond standard</button>
+                      </div>
+                      </div>
+                      <div class="constructor-form-section">
+                        <div class="constructor-form-section-title">B. QR code de vérification</div>
+                      <div class="row g-2 mb-2">
+                        <div class="col-6">
+                          <label class="form-label" for="templateQrPlacement">Position du QR</label>
+                          <select id="templateQrPlacement" class="form-select">
+                            <option value="bottom-right">En bas à droite</option>
+                            <option value="bottom-left">En bas à gauche</option>
+                            <option value="top-right">En haut à droite</option>
+                            <option value="top-left">En haut à gauche</option>
+                            <option value="center">Centre</option>
+                            <option value="custom">Personnalisée</option>
+                          </select>
+                          <div class="form-text">Le QR peut aussi être déplacé directement dans l’aperçu. Gardez une marge pour faciliter le scan mobile.</div>
+                        </div>
+                        <div class="col-6">
+                          <label class="form-label" for="templateQrSize">Taille du QR</label>
+                          <input id="templateQrSize" class="form-control" type="number" min="0.05" max="1" step="0.01" value="0.22" />
+                          <div class="form-text">Valeur conseillée : 0.18 à 0.28.</div>
+                        </div>
+                      </div>
+                      </div>
+                      <div class="constructor-form-section">
+                        <div class="constructor-form-section-title">C. Textes affichés sur le badge</div>
+                      <div class="row g-2 mb-2">
+                        <div class="col-6">
+                          <label class="form-label" for="templateTextSource">Que doit afficher ce texte ?</label>
+                          <select id="templateTextSource" class="form-select">
+                            <option value="static">Texte fixe</option>
+                            <option value="name">Nom du participant</option>
+                            <option value="email">Email du participant</option>
+                            <option value="course_name">Nom du cours</option>
+                            <option value="certificate_number">Numéro de certificat</option>
+                            <option value="issue_date">Date d’émission</option>
+                          </select>
+                        </div>
+                        <div class="col-6">
+                          <label class="form-label" for="templateText">Texte à afficher</label>
+                          <input id="templateText" class="form-control" value="OBadgeNS" />
+                          <div class="form-text">Utilisé seulement si la source est “Texte fixe”.</div>
+                        </div>
+                      </div>
+                      <div class="mb-2">
+                        <label class="form-label" for="templatePositionPreset">Position rapide</label>
+                        <select id="templatePositionPreset" class="form-select">
+                          <option value="custom">Position personnalisée</option>
+                          <option value="top-center">En haut, centré</option>
+                          <option value="center">Centre</option>
+                          <option value="under-name">Sous le nom</option>
+                          <option value="bottom-left">En bas à gauche</option>
+                          <option value="bottom-center">En bas, centré</option>
+                          <option value="bottom-right">En bas à droite</option>
+                        </select>
+                        <div class="form-text">Vous pouvez ensuite déplacer le texte dans l’aperçu ou utiliser le réglage précis.</div>
+                      </div>
+                      <details class="mb-2">
+                        <summary class="small text-muted">Réglage précis des coordonnées et du style</summary>
+                      <div class="row g-2 mb-2">
+                        <div class="col-3">
+                          <label class="form-label" for="templateTextX">Horizontal (px)</label>
+                          <input id="templateTextX" class="form-control" type="number" value="24" />
+                        </div>
+                        <div class="col-3">
+                          <label class="form-label" for="templateTextY">Vertical (px)</label>
+                          <input id="templateTextY" class="form-control" type="number" value="24" />
+                        </div>
+                        <div class="col-3">
+                          <label class="form-label" for="templateTextSize">Taille</label>
+                          <input id="templateTextSize" class="form-control" type="number" min="8" max="96" value="24" />
+                        </div>
+                        <div class="col-3">
+                          <label class="form-label" for="templateTextColor">Couleur</label>
+                          <input id="templateTextColor" class="form-control form-control-color w-100" type="color" value="#0f172a" />
+                        </div>
+                        <div class="col-12 form-text">Les coordonnées se mettent à jour automatiquement quand vous déplacez le texte dans l’aperçu.</div>
+                      </div>
+                      </details>
+                      <div class="d-flex gap-2 mb-2">
+                        <button id="templateAddOverlayBtn" class="btn btn-outline-primary w-100" type="button">Ajouter ce texte au modèle</button>
+                        <button id="templateCancelOverlayEditBtn" class="btn btn-outline-secondary d-none" type="button">Annuler</button>
+                      </div>
+                      </div>
+                      <div class="constructor-form-section">
+                        <div class="constructor-form-section-title">D. Aperçu et enregistrement</div>
+                      <button id="templateDraftPreviewBtn" class="btn btn-outline-secondary w-100 mb-2" type="button">Voir l’aperçu avant enregistrement</button>
+                        <div class="small text-muted">L’aperçu utilise des valeurs d’exemple pour les textes dynamiques.</div>
+                      </div>
+                      <div id="templateOverlayList" class="small text-muted mb-2">Aucun texte ajouté. Ajoutez au moins un texte pour visualiser précisément le rendu du modèle.</div>
+                      <button id="templateSubmitBtn" class="btn btn-success w-100" type="submit">Enregistrer ce modèle</button>
+                    </form>
+                  </div>
+                </div>
+
+                <div class="col-12 col-lg-7">
+                  <div class="border rounded-4 p-3 mb-3">
+                    <h3 class="h6">Schémas disponibles</h3>
+                    <p class="small text-muted mb-2">Étape 3 — Vérifiez les programmes déjà préparés avant de créer un modèle.</p>
+                    <div id="schemasList" class="small text-muted">Chargement…</div>
+                  </div>
+                  <div class="border rounded-4 p-3 mb-3">
+                    <h3 class="h6">Modèles disponibles</h3>
+                    <p class="small text-muted mb-2">Étape 4 — Prévisualisez, modifiez ou dupliquez un modèle existant.</p>
+                    <div id="templatesList" class="small text-muted">Chargement…</div>
+                  </div>
+                  <div class="border rounded-4 p-3">
+                    <div class="constructor-precision-toolbar mb-2">
+                      <div>
+                        <h3 class="h6 mb-1">Aperçu du modèle</h3>
+                        <div id="constructorPrecisionStatus" class="small text-muted">Zoom 150%. Sélectionnez un texte pour ajuster finement sa position.</div>
+                      </div>
+                      <div class="d-flex gap-2 align-items-center flex-wrap justify-content-end">
+                        <label class="small text-muted" for="constructorZoomSelect">Zoom</label>
+                        <select id="constructorZoomSelect" class="form-select form-select-sm" style="width: 110px;">
+                          <option value="fit">Fit</option>
+                          <option value="1">100%</option>
+                          <option value="1.5" selected>150%</option>
+                          <option value="2">200%</option>
+                          <option value="3">300%</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div id="constructorPreviewWorkbench" class="constructor-preview-workbench mb-2">
+                      <div id="constructorPreviewStage" class="constructor-preview-stage">
+                        <img id="constructorPreview" class="badge-preview" alt="Aperçu du modèle" />
+                        <div id="constructorOverlayLayer" class="constructor-overlay-layer" aria-hidden="true"></div>
+                      </div>
+                    </div>
+                    <div class="d-flex justify-content-between gap-3 flex-wrap align-items-center mb-2">
+                      <div class="small text-muted">Astuce : déplacez le QR ou un texte à la souris. Déplacement fin : 1px par clic, 10px avec Shift.</div>
+                      <div class="constructor-nudge-grid" aria-label="Déplacement fin du texte sélectionné">
+                        <span class="nudge-spacer"></span>
+                        <button class="btn btn-sm btn-outline-primary constructor-nudge-btn" type="button" data-dx="0" data-dy="-1">↑</button>
+                        <span class="nudge-spacer"></span>
+                        <button class="btn btn-sm btn-outline-primary constructor-nudge-btn" type="button" data-dx="-1" data-dy="0">←</button>
+                        <button class="btn btn-sm btn-outline-secondary" id="constructorNudgeCenterBtn" type="button" title="Sélectionner le texte actif dans le formulaire">Texte</button>
+                        <button class="btn btn-sm btn-outline-primary constructor-nudge-btn" type="button" data-dx="1" data-dy="0">→</button>
+                        <span class="nudge-spacer"></span>
+                        <button class="btn btn-sm btn-outline-primary constructor-nudge-btn" type="button" data-dx="0" data-dy="1">↓</button>
+                        <span class="nudge-spacer"></span>
+                      </div>
+                    </div>
+                    <div id="constructorStatus" class="small text-muted">Sélectionnez ou créez un modèle pour afficher l’aperçu.</div>
+                    <div id="templatePostSaveActions" class="constructor-post-save-actions mt-3 d-none">
+                      <div class="fw-semibold mb-1">Modèle prêt à tester</div>
+                      <div class="small text-muted mb-2">Vérifiez maintenant que ce modèle fonctionne en émission individuelle puis en émission groupée.</div>
+                      <div class="d-flex gap-2 flex-wrap">
+                        <button id="templateTestIssueBtn" class="btn btn-sm btn-primary" type="button">Tester en émission individuelle</button>
+                        <button id="templateTestBatchBtn" class="btn btn-sm btn-outline-primary" type="button">Utiliser en émission groupée</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="verifyView" class="view-pane">
+              <div class="section-title">
+                <div>
+                  <h2 id="verifyTitle" class="h5 mb-1">Centre de vérification</h2>
+                  <p id="verifyDesc" class="text-muted mb-0">Vérification par ID, URL et PNG dans une seule zone de travail.</p>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label id="verifyBadgeIdLabel" class="form-label" for="verifyBadgeId">Vérification par badge ID</label>
+                <div class="input-group">
+                  <input id="verifyBadgeId" type="text" class="form-control" placeholder="UUID badge" />
+                  <button id="verifyIdBtn" class="btn btn-outline-primary">Vérifier</button>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label id="verifyAssertionUrlLabel" class="form-label" for="verifyAssertionUrl">Vérification Hosted par URL</label>
+                <div class="input-group">
+                  <input id="verifyAssertionUrl" type="url" class="form-control" placeholder="https://.../assertions/&lt;uuid&gt;" />
+                  <button id="verifyUrlBtn" class="btn btn-outline-primary">Contrôler</button>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label id="verifyPngFileLabel" class="form-label" for="verifyPngFile">Vérification PNG / analyse baked</label>
+                <input id="verifyPngFile" type="file" class="form-control" accept=".png" />
+                <div class="form-text">Choisissez un PNG baked. Le résultat lisible s’affichera ici ; les données brutes restent disponibles dans les détails techniques.</div>
+              </div>
+              <div id="verifyResultCard" class="alert border d-none mb-3"></div>
+              <details class="technical-details">
+                <summary>Afficher les détails techniques</summary>
+                <pre id="verifyOutput" class="json-box mt-2 mb-0">La vérification n’a pas encore été lancée.</pre>
+              </details>
+            </div>
+
+            <div id="systemView" class="view-pane">
+              <div class="section-title">
+                <div>
+                  <h2 id="systemTitle" class="h5 mb-1">Sortie système</h2>
+                  <p id="systemDesc" class="text-muted mb-0">Réponses techniques de l’API, informations de service et statuts des opérations.</p>
+                </div>
+              </div>
+              <pre id="systemOutput" class="json-box mb-0">L’interface d’administration est prête.</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const state = { badges: [], filteredBadges: [], selectedId: null, constructorSchemas: [], constructorTemplates: [], schemaFieldDrafts: [], templateOverlayDrafts: [], editingTemplateId: null, editingOverlayIndex: null, draggingOverlayIndex: null, qrOffsetX: 0, qrOffsetY: 0, draggingQr: false, templateBackgroundReset: false, constructorZoom: 1.5, templateLastPreviewSignature: null, batchPreview: null };
+      const QR_SAFE_MARGIN = 12;
+      let certificateNumberCheckTimer = null;
+
+      const statsRow = document.getElementById('statsRow');
+      const currentBadgeStatus = document.getElementById('currentBadgeStatus');
+      const currentViewStatus = document.getElementById('currentViewStatus');
+      const baseUrlStatus = document.getElementById('baseUrlStatus');
+      const menuButtons = Array.from(document.querySelectorAll('.menu-btn'));
+      const viewPanes = Array.from(document.querySelectorAll('.view-pane'));
+      const badgesTbody = document.getElementById('badgesTbody');
+      const searchInput = document.getElementById('searchInput');
+      const filterJson = document.getElementById('filterJson');
+      const filterPng = document.getElementById('filterPng');
+      const filterHosted = document.getElementById('filterHosted');
+      const resultsCount = document.getElementById('resultsCount');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const emptyInspector = document.getElementById('emptyInspector');
+      const inspector = document.getElementById('inspector');
+      const badgePreview = document.getElementById('badgePreview');
+      const badgeMeta = document.getElementById('badgeMeta');
+      const downloadJsonBtn = document.getElementById('downloadJsonBtn');
+      const downloadPngBtn = document.getElementById('downloadPngBtn');
+      const openVerifyPageBtn = document.getElementById('openVerifyPageBtn');
+      const anchorLocalBtn = document.getElementById('anchorLocalBtn');
+      const anchorEvmBtn = document.getElementById('anchorEvmBtn');
+      const revokeLocalBtn = document.getElementById('revokeLocalBtn');
+      const revokeEvmBtn = document.getElementById('revokeEvmBtn');
+      const revokeAlsoEvm = document.getElementById('revokeAlsoEvm');
+      const inspectPngBtn = document.getElementById('inspectPngBtn');
+      const deleteBtn = document.getElementById('deleteBtn');
+      const assertionEditor = document.getElementById('assertionEditor');
+      const inspectionOutput = document.getElementById('inspectionOutput');
+      const saveEditBtn = document.getElementById('saveEditBtn');
+      const issuePanelForm = document.getElementById('issuePanelForm');
+      const issueStatus = document.getElementById('issueStatus');
+      const issueResultCard = document.getElementById('issueResultCard');
+      const issueTemplate = document.getElementById('issueTemplate');
+      const issueAnchorLocal = document.getElementById('issueAnchorLocal');
+      const issueAnchorEvm = document.getElementById('issueAnchorEvm');
+      const issueTemplateFields = document.getElementById('issueTemplateFields');
+      const issueTemplatePreviewWrap = document.getElementById('issueTemplatePreviewWrap');
+      const issueTemplatePreview = document.getElementById('issueTemplatePreview');
+      const batchIssueForm = document.getElementById('batchIssueForm');
+      const batchTemplate = document.getElementById('batchTemplate');
+      const batchCsvFile = document.getElementById('batchCsvFile');
+      const batchPreviewBtn = document.getElementById('batchPreviewBtn');
+      const batchGenerateBtn = document.getElementById('batchGenerateBtn');
+      const batchIssueStatus = document.getElementById('batchIssueStatus');
+      const batchSummaryCard = document.getElementById('batchSummaryCard');
+      const batchRowsCount = document.getElementById('batchRowsCount');
+      const batchRowsTbody = document.getElementById('batchRowsTbody');
+      const batchResultCard = document.getElementById('batchResultCard');
+      const batchTemplateDownloadLink = document.getElementById('batchTemplateDownloadLink');
+      const verifyBadgeId = document.getElementById('verifyBadgeId');
+      const verifyIdBtn = document.getElementById('verifyIdBtn');
+      const verifyAssertionUrl = document.getElementById('verifyAssertionUrl');
+      const verifyUrlBtn = document.getElementById('verifyUrlBtn');
+      const verifyPngFile = document.getElementById('verifyPngFile');
+      const verifyResultCard = document.getElementById('verifyResultCard');
+      const verifyOutput = document.getElementById('verifyOutput');
+      const systemOutput = document.getElementById('systemOutput');
+      const languageSelect = document.getElementById('languageSelect');
+      const schemaForm = document.getElementById('schemaForm');
+      const templateForm = document.getElementById('templateForm');
+      const constructorRefreshBtn = document.getElementById('constructorRefreshBtn');
+      const schemasList = document.getElementById('schemasList');
+      const templatesList = document.getElementById('templatesList');
+      const templateSchema = document.getElementById('templateSchema');
+      const templateAddOverlayBtn = document.getElementById('templateAddOverlayBtn');
+      const templateCancelOverlayEditBtn = document.getElementById('templateCancelOverlayEditBtn');
+      const templateDraftPreviewBtn = document.getElementById('templateDraftPreviewBtn');
+      const templateOverlayList = document.getElementById('templateOverlayList');
+      const templateFormTitle = document.getElementById('templateFormTitle');
+      const templateSubmitBtn = document.getElementById('templateSubmitBtn');
+      const templateSaveEditTopBtn = document.getElementById('templateSaveEditTopBtn');
+      const templateCancelEditBtn = document.getElementById('templateCancelEditBtn');
+      const templateBackgroundImage = document.getElementById('templateBackgroundImage');
+      const templateBackgroundHelp = document.getElementById('templateBackgroundHelp');
+      const templateBackgroundResetBtn = document.getElementById('templateBackgroundResetBtn');
+      const constructorZoomSelect = document.getElementById('constructorZoomSelect');
+      const constructorPrecisionStatus = document.getElementById('constructorPrecisionStatus');
+      const constructorPreviewWorkbench = document.getElementById('constructorPreviewWorkbench');
+      const constructorPreviewStage = document.getElementById('constructorPreviewStage');
+      const constructorPreview = document.getElementById('constructorPreview');
+      const constructorOverlayLayer = document.getElementById('constructorOverlayLayer');
+      const constructorStatus = document.getElementById('constructorStatus');
+      const templatePostSaveActions = document.getElementById('templatePostSaveActions');
+      const templateTestIssueBtn = document.getElementById('templateTestIssueBtn');
+      const templateTestBatchBtn = document.getElementById('templateTestBatchBtn');
+
+      const translations = {
+        fr: {
+          pageTitle: 'Espace de travail administrateur et élément courant',
+          pageSubtitle: 'À gauche — le menu d’actions, à droite — la fenêtre de contenu active. En haut — le statut système et les informations sur le badge sélectionné.',
+          labelCurrentBadge: 'Badge courant',
+          labelCurrentView: 'Vue active',
+          labelSystem: 'Système',
+          notSelected: 'Non sélectionné',
+          loading: 'Chargement…',
+          menuRegistry: 'Registre des badges',
+          menuInspector: 'Inspection et édition',
+          menuIssue: 'Émission de badge',
+          menuBatchIssue: 'Émission groupée',
+          menuVerify: 'Vérification et HostedBadge',
+          menuSystem: 'Sortie système',
+          searchLabel: 'Recherche rapide',
+          filterLabel: 'Filtres',
+          filterJsonLabel: 'JSON uniquement',
+          filterPngLabel: 'PNG uniquement',
+          filterHostedLabel: 'Hosted ready uniquement',
+          searchPlaceholder: 'Recherche par ID / identité',
+          refreshBtn: 'Actualiser les données',
+          registryTitle: 'Registre des badges délivrés',
+          registryDesc: 'Consultation, navigation dans l’archive et sélection rapide d’un élément.',
+          resultsCountLabel: 'éléments',
+          loadingList: 'Chargement de la liste…',
+          noBadgesFiltered: 'Aucun badge pour le filtre courant.',
+          inspectorTitle: 'Inspecteur / élément courant',
+          inspectorDesc: 'Prévisualisation PNG, JSON, analyse du badge baked et édition de l’assertion.',
+          emptyInspector: 'Aucun badge sélectionné.',
+          previewTitle: 'Aperçu PNG',
+          downloadJsonBtn: 'Télécharger JSON',
+          downloadPngBtn: 'Télécharger PNG',
+          openVerifyPageBtn: 'Ouvrir la page de vérification',
+          anchorLocalBtn: 'Demander un ancrage local',
+          anchorEvmBtn: 'Demander un ancrage blockchain réel',
+          revokeLocalBtn: 'Révoquer le badge',
+          revokeEvmBtn: 'Publier révocation EVM',
+          revokeAlsoEvmLabel: 'Publier aussi la révocation sur blockchain EVM',
+          revokeAlsoEvmHelp: 'Optionnel. Action publique et irréversible ; aucune raison de révocation n’est publiée on-chain.',
+          inspectPngBtn: 'Analyser les champs PNG',
+          deleteBtn: 'Supprimer',
+          editorTitle: 'JSON d’assertion éditable',
+          saveEditBtn: 'Enregistrer les modifications',
+          inspectionTitle: 'Résultat de l’inspection',
+          waitingAction: 'En attente d’une action…',
+          issueTitle: 'Émission de badge',
+          issueDesc: 'Création d’une assertion JSON ou d’un PNG baked depuis un formulaire unique.',
+          issueNameLabel: 'Nom',
+          issueEmailLabel: 'Email',
+          issueModeLabel: 'Mode d’émission',
+          issueAnchorLocalLabel: 'Demander aussi un ancrage local mock après émission',
+          issueAnchorLocalHelp: 'Optionnel. OBadgeNS créera la preuve locale puis lancera l’ancrage mock sans blockchain réelle.',
+          issueAnchorEvmLabel: 'Demander un ancrage blockchain réel après émission',
+          issueAnchorEvmHelp: 'Optionnel et non bloquant. Nécessite une configuration EVM complète ; seul le hash du credential est envoyé on-chain.',
+          issueBadgeImageLabel: 'PNG personnalisé',
+          issueBadgeImageHelp: 'Optionnel. Utilisez votre propre PNG ou le badge standard.',
+          issueSubmitBtn: 'Émettre le badge',
+          issueStatusIdle: 'Remplissez les champs et choisissez le mode d’émission.',
+          batchIssueTitle: 'Émission groupée de badges',
+          batchIssueDesc: 'Choisissez un modèle, importez un CSV ou Excel (.xlsx), contrôlez les lignes puis lancez la génération des PNG baked.',
+          verifyTitle: 'Centre de vérification',
+          verifyDesc: 'Vérification par ID, URL et PNG dans une seule zone de travail.',
+          verifyBadgeIdLabel: 'Vérification par badge ID',
+          verifyAssertionUrlLabel: 'Vérification Hosted par URL',
+          verifyPngFileLabel: 'Vérification PNG / analyse baked',
+          verifyIdBtn: 'Vérifier',
+          verifyUrlBtn: 'Contrôler',
+          verifyOutputIdle: 'La vérification n’a pas encore été lancée.',
+          systemTitle: 'Sortie système',
+          systemDesc: 'Réponses techniques de l’API, informations de service et statuts des opérations.',
+          systemReady: 'L’interface d’administration est prête.',
+          viewLabels: {
+            registryView: 'Registre des badges',
+            inspectorView: 'Inspection et édition',
+            issueView: 'Émission de badge',
+            batchIssueView: 'Émission groupée',
+            constructorView: 'Constructeur de badge',
+            verifyView: 'Vérification et HostedBadge',
+            systemView: 'Sortie système',
+          },
+          stats: ['Total badges', 'Assertions JSON', 'PNG baked', 'Hosted ready', 'Base URL', 'Dernier badge'],
+        },
+        en: {
+          pageTitle: 'Admin workspace and current item',
+          pageSubtitle: 'Left — action menu, right — active content window. Top — system status and information about the selected badge.',
+          labelCurrentBadge: 'Current badge',
+          labelCurrentView: 'Current view',
+          labelSystem: 'System',
+          notSelected: 'Not selected',
+          loading: 'Loading…',
+          menuRegistry: 'Badge registry',
+          menuInspector: 'Inspector and editing',
+          menuIssue: 'Issue badge',
+          menuBatchIssue: 'Batch issuing',
+          menuVerify: 'Verification and HostedBadge',
+          menuSystem: 'System output',
+          searchLabel: 'Quick search',
+          filterLabel: 'Filters',
+          filterJsonLabel: 'JSON only',
+          filterPngLabel: 'PNG only',
+          filterHostedLabel: 'Hosted ready only',
+          searchPlaceholder: 'Search by ID / email / name',
+          refreshBtn: 'Refresh data',
+          registryTitle: 'Issued badge registry',
+          registryDesc: 'Browse the archive and quickly select an item to work with.',
+          resultsCountLabel: 'items',
+          loadingList: 'Loading list…',
+          noBadgesFiltered: 'No badges for the current filter.',
+          inspectorTitle: 'Inspector / current item',
+          inspectorDesc: 'PNG preview, JSON, baked badge parsing and assertion editing.',
+          emptyInspector: 'No badge selected yet.',
+          previewTitle: 'PNG preview',
+          downloadJsonBtn: 'Download JSON',
+          downloadPngBtn: 'Download PNG',
+          openVerifyPageBtn: 'Open verification page',
+          anchorLocalBtn: 'Request local anchoring',
+          anchorEvmBtn: 'Request real blockchain anchoring',
+          revokeLocalBtn: 'Revoke badge',
+          revokeEvmBtn: 'Publish EVM revocation',
+          revokeAlsoEvmLabel: 'Also publish revocation on EVM blockchain',
+          revokeAlsoEvmHelp: 'Optional. Public and irreversible action; no revocation reason is published on-chain.',
+          inspectPngBtn: 'Parse PNG fields',
+          deleteBtn: 'Delete',
+          editorTitle: 'Editable assertion JSON',
+          saveEditBtn: 'Save changes',
+          inspectionTitle: 'Inspection output',
+          waitingAction: 'Waiting for action…',
+          issueTitle: 'Badge issuing',
+          issueDesc: 'Create a JSON assertion or baked PNG from a single form.',
+          issueNameLabel: 'Name',
+          issueEmailLabel: 'Email',
+          issueModeLabel: 'Issue mode',
+          issueAnchorLocalLabel: 'Also request local mock anchoring after issuing',
+          issueAnchorLocalHelp: 'Optional. OBadgeNS creates the local proof then runs mock anchoring without a real blockchain.',
+          issueAnchorEvmLabel: 'Request real blockchain anchoring after issuing',
+          issueAnchorEvmHelp: 'Optional and non-blocking. Requires full EVM configuration; only the credential hash is sent on-chain.',
+          issueBadgeImageLabel: 'Custom PNG',
+          issueBadgeImageHelp: 'Optional. Use your own PNG or the standard badge.',
+          issueSubmitBtn: 'Issue badge',
+          issueStatusIdle: 'Fill in the fields and choose the issue mode.',
+          batchIssueTitle: 'Batch badge issuing',
+          batchIssueDesc: 'Choose a template, import a CSV or Excel (.xlsx), review the rows, then generate the baked PNG badges.',
+          verifyTitle: 'Verification center',
+          verifyDesc: 'Verify by ID, URL and PNG in one workspace.',
+          verifyBadgeIdLabel: 'Verify by badge ID',
+          verifyAssertionUrlLabel: 'Hosted verification by URL',
+          verifyPngFileLabel: 'PNG verification / baked parse',
+          verifyIdBtn: 'Run',
+          verifyUrlBtn: 'Check',
+          verifyOutputIdle: 'Verification has not been started yet.',
+          systemTitle: 'System output',
+          systemDesc: 'Technical API responses, service information and operation statuses.',
+          systemReady: 'Control Center is ready.',
+          viewLabels: {
+            registryView: 'Badge registry',
+            inspectorView: 'Inspector and editing',
+            issueView: 'Badge issuing',
+            batchIssueView: 'Batch issuing',
+            constructorView: 'Constructeur de badge',
+            verifyView: 'Verification and HostedBadge',
+            systemView: 'System output',
+          },
+          stats: ['Total badges', 'JSON assertions', 'Baked PNG', 'Hosted ready', 'Base URL', 'Latest badge'],
+        },
+        ru: {
+          pageTitle: 'Админ-пространство и текущий элемент',
+          pageSubtitle: 'Слева — меню действий, справа — активное окно контента. Сверху — статус системы и информация о выбранном badge.',
+          labelCurrentBadge: 'Текущий badge',
+          labelCurrentView: 'Текущий режим',
+          labelSystem: 'Система',
+          notSelected: 'Не выбран',
+          loading: 'Загрузка…',
+          menuRegistry: 'Реестр badge’ей',
+          menuInspector: 'Инспектор и редактирование',
+          menuIssue: 'Выпуск badge',
+          menuBatchIssue: 'Пакетная выдача',
+          menuVerify: 'Проверка и HostedBadge',
+          menuSystem: 'Системный вывод',
+          searchLabel: 'Быстрый поиск',
+          filterLabel: 'Фильтры',
+          filterJsonLabel: 'Только JSON',
+          filterPngLabel: 'Только PNG',
+          filterHostedLabel: 'Только Hosted ready',
+          searchPlaceholder: 'Поиск по ID / email / имени',
+          refreshBtn: 'Обновить данные',
+          registryTitle: 'Реестр выданных badge’ей',
+          registryDesc: 'Просмотр архива и быстрый выбор элемента для работы.',
+          resultsCountLabel: 'элементов',
+          loadingList: 'Загрузка списка…',
+          noBadgesFiltered: 'Нет badge’ей по текущему фильтру.',
+          inspectorTitle: 'Инспектор / текущий элемент',
+          inspectorDesc: 'Просмотр PNG, JSON, парсинг baked badge и редактирование assertion.',
+          emptyInspector: 'Ни один badge пока не выбран.',
+          previewTitle: 'PNG preview',
+          downloadJsonBtn: 'Скачать JSON',
+          downloadPngBtn: 'Скачать PNG',
+          openVerifyPageBtn: 'Открыть страницу проверки',
+          anchorLocalBtn: 'Запросить локальное anchoring',
+          anchorEvmBtn: 'Запросить реальный blockchain-анкеринг',
+          revokeLocalBtn: 'Отозвать badge',
+          revokeEvmBtn: 'Опубликовать EVM-отзыв',
+          revokeAlsoEvmLabel: 'Также опубликовать отзыв в blockchain EVM',
+          revokeAlsoEvmHelp: 'Опционально. Публичное и необратимое действие; причина отзыва on-chain не публикуется.',
+          inspectPngBtn: 'Распарсить поля PNG',
+          deleteBtn: 'Удалить',
+          editorTitle: 'Редактируемый assertion JSON',
+          saveEditBtn: 'Сохранить изменения',
+          inspectionTitle: 'Результат инспекции',
+          waitingAction: 'В ожидании действия…',
+          issueTitle: 'Выпуск badge',
+          issueDesc: 'Создание JSON assertion или baked PNG из единой формы.',
+          issueNameLabel: 'Имя',
+          issueEmailLabel: 'Email',
+          issueModeLabel: 'Режим выпуска',
+          issueAnchorLocalLabel: 'Также запросить локальное mock-anchoring после выпуска',
+          issueAnchorLocalHelp: 'Опционально. OBadgeNS создаст локальное доказательство и запустит mock-анкеринг без реальной blockchain.',
+          issueAnchorEvmLabel: 'Записать хеш в блокчейн после выдачи',
+          issueAnchorEvmHelp: 'Опционально и не блокирует выдачу. Нужна полная EVM-конфигурация; on-chain отправляется только hash credential.',
+          issueBadgeImageLabel: 'Кастомный PNG',
+          issueBadgeImageHelp: 'Опционально. Используйте свой PNG или стандартный badge.',
+          issueSubmitBtn: 'Выпустить badge',
+          issueStatusIdle: 'Заполните поля и выберите режим выпуска.',
+          batchIssueTitle: 'Пакетная выдача badge’ей',
+          batchIssueDesc: 'Выберите шаблон, импортируйте CSV или Excel (.xlsx), проверьте строки и запустите генерацию PNG baked.',
+          verifyTitle: 'Центр проверки',
+          verifyDesc: 'Проверка по ID, URL и PNG в одном рабочем окне.',
+          verifyBadgeIdLabel: 'Проверка по badge ID',
+          verifyAssertionUrlLabel: 'Hosted verification по URL',
+          verifyPngFileLabel: 'Проверка PNG / parse baked',
+          verifyIdBtn: 'Запустить',
+          verifyUrlBtn: 'Проверить',
+          verifyOutputIdle: 'Верификация ещё не запускалась.',
+          systemTitle: 'Системный вывод',
+          systemDesc: 'Технические ответы API, служебная информация и статусы операций.',
+          systemReady: 'Control Center готов.',
+          viewLabels: {
+            registryView: 'Реестр badge’ей',
+            inspectorView: 'Инспектор и редактирование',
+            issueView: 'Выпуск badge',
+            batchIssueView: 'Пакетная выдача',
+            constructorView: 'Constructeur de badge',
+            verifyView: 'Проверка и HostedBadge',
+            systemView: 'Системный вывод',
+          },
+          stats: ['Всего badges', 'JSON assertions', 'PNG baked', 'Hosted ready', 'Base URL', 'Latest badge'],
+        },
+      };
+
+      // L’interface d’administration est volontairement maintenue en français.
+      translations.en.downloadJsonBtn = translations.fr.downloadJsonBtn;
+      translations.en.downloadPngBtn = translations.fr.downloadPngBtn;
+      translations.en.openVerifyPageBtn = translations.fr.openVerifyPageBtn;
+
+      let currentLang = 'fr';
+
+      function t(key) {
+        return translations[currentLang][key] ?? key;
+      }
+
+      function applyTranslations() {
+        document.documentElement.lang = currentLang;
+        const ids = [
+          'pageTitle','pageSubtitle','labelCurrentBadge','labelCurrentView','labelSystem','sidebarTitle','searchLabel',
+          'filterLabel','filterJsonLabel','filterPngLabel','filterHostedLabel',
+          'registryTitle','registryDesc','inspectorTitle','inspectorDesc','emptyInspector','previewTitle','downloadJsonBtn',
+          'downloadPngBtn','openVerifyPageBtn','anchorLocalBtn','anchorEvmBtn','revokeLocalBtn','revokeEvmBtn','revokeAlsoEvmLabel','revokeAlsoEvmHelp','inspectPngBtn','deleteBtn','editorTitle','saveEditBtn','inspectionTitle','issueTitle','issueDesc',
+          'issueNameLabel','issueEmailLabel','issueModeLabel','issueAnchorLocalLabel','issueAnchorLocalHelp','issueAnchorEvmLabel','issueAnchorEvmHelp','issueBadgeImageLabel','issueBadgeImageHelp','issueSubmitBtn','batchIssueTitle','batchIssueDesc',
+          'verifyTitle','verifyDesc','verifyBadgeIdLabel','verifyAssertionUrlLabel','verifyPngFileLabel','verifyIdBtn','verifyUrlBtn',
+          'systemTitle','systemDesc','refreshBtn'
+        ];
+        ids.forEach((id) => {
+          const node = document.getElementById(id);
+          if (node) node.textContent = t(id);
+        });
+
+        searchInput.placeholder = t('searchPlaceholder');
+        issueStatus.textContent = t('issueStatusIdle');
+        verifyOutput.textContent = t('verifyOutputIdle');
+        if (systemOutput.textContent === 'Control Center готов.' || systemOutput.textContent === 'L’interface d’administration est prête.' || systemOutput.textContent === 'Control Center is ready.') {
+          systemOutput.textContent = t('systemReady');
+        }
+        if (inspectionOutput.textContent.includes('attente') || inspectionOutput.textContent.includes('Waiting') || inspectionOutput.textContent.includes('ожидании')) {
+          inspectionOutput.textContent = t('waitingAction');
+        }
+        if (!state.selectedId) currentBadgeStatus.textContent = t('notSelected');
+        switchView(viewPanes.find((pane) => pane.classList.contains('active'))?.id || 'registryView');
+        renderTable();
+        if (state.badges.length) renderStats({
+          total_badges: state.badges.length,
+          total_json: state.badges.filter((b) => b.has_json).length,
+          total_png: state.badges.filter((b) => b.has_png).length,
+          hosted_ready: state.badges.filter((b) => String(b.public_assertion_url || '').startsWith('http')).length,
+          base_url: baseUrlStatus.textContent,
+          latest_badge: state.badges[0]?.assertion_id || '—',
+        });
+      }
+
+      function setSystemOutput(data) {
+        systemOutput.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+      }
+
+      function switchView(viewId) {
+        viewPanes.forEach((pane) => pane.classList.toggle('active', pane.id === viewId));
+        menuButtons.forEach((button) => button.classList.toggle('active', button.dataset.view === viewId));
+
+        currentViewStatus.textContent = t('viewLabels')[viewId] || viewId;
+      }
+
+      function setVerifyOutput(data) {
+        verifyOutput.textContent = JSON.stringify(data, null, 2);
+      }
+
+      function pickFirst(...values) {
+        return values.find((value) => value !== undefined && value !== null && String(value).trim() !== '') || null;
+      }
+
+      function assertionPublicId(value) {
+        if (!value) return null;
+        const text = String(value);
+        return text.includes('/') ? text.split('/').filter(Boolean).pop() : text;
+      }
+
+      function verificationSummary(data) {
+        const assertion = data?.assertion || {};
+        const summary = data?.summary || {};
+        const adminRecipient = assertion.admin_recipient || {};
+        const recipient = assertion.recipient || {};
+        const badgeRef = assertion.badge;
+        const issuerRef = assertion.issuer;
+        const badgeName = pickFirst(
+          summary.badge_name,
+          typeof badgeRef === 'object' ? badgeRef.name : null,
+          typeof badgeRef === 'string' ? badgeRef.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') : null,
+        );
+        const issuerName = pickFirst(
+          summary.issuer_name,
+          typeof issuerRef === 'object' ? issuerRef.name : null,
+          typeof issuerRef === 'string' ? issuerRef.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') : null,
+        );
+        return {
+          assertionId: assertionPublicId(pickFirst(summary.assertion_id, assertion.id, data?.assertion_id)),
+          name: pickFirst(summary.recipient_name, adminRecipient.name, recipient.name),
+          email: pickFirst(summary.recipient_email, adminRecipient.email, recipient.email, recipient.identity),
+          badgeName,
+          issuerName,
+          issuedOn: pickFirst(summary.issued_on, assertion.issuedOn),
+        };
+      }
+
+      function verificationMessage(data, sourceLabel) {
+        if (data?.valid) return 'Vérification réussie. Vous pouvez consulter la page publique ou scanner le QR si le badge possède un PNG.';
+        const error = String(data?.error || data?.detail || '').toLowerCase();
+        if (!data?.assertion && sourceLabel === 'ID') return 'Aucun badge correspondant n’a été trouvé dans le registre local. Vérifiez l’identifiant ou émettez/importez le badge.';
+        if (sourceLabel === 'PNG' && (error.includes('openbadges') || error.includes('chunk') || error.includes('png'))) return 'Ce fichier PNG ne contient pas d’assertion Open Badges lisible. Essayez avec un PNG baked OBadgeNS original.';
+        if (sourceLabel === 'URL') return 'La vérification de l’assertion hébergée n’a pas pu être terminée. Vérifiez l’URL et l’accessibilité du serveur.';
+        return 'La vérification n’a pas abouti. Consultez les détails techniques si nécessaire.';
+      }
+
+      function renderVerificationResult(data, sourceLabel) {
+        setVerifyOutput(data);
+        const valid = Boolean(data?.valid);
+        const summary = verificationSummary(data || {});
+        const toneClass = valid ? 'alert-success' : 'alert-warning';
+        const title = valid ? 'Badge valide' : 'Badge non validé';
+        const statusBadge = valid ? 'text-bg-success' : 'text-bg-warning';
+        const publicUrl = summary.assertionId ? `/verify/badge/${encodeURIComponent(summary.assertionId)}` : null;
+        const qrUrl = summary.assertionId ? `/verify/qr/${encodeURIComponent(summary.assertionId)}` : null;
+
+        verifyResultCard.className = `alert border ${toneClass} mb-3`;
+        verifyResultCard.classList.remove('d-none');
+        verifyResultCard.innerHTML = `
+          <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+            <div>
+              <div class="small text-uppercase text-muted">Résultat de vérification · ${escapeHtml(sourceLabel)}</div>
+              <div class="h5 mb-1">${title}</div>
+              <div>${escapeHtml(verificationMessage(data || {}, sourceLabel))}</div>
+            </div>
+            <span class="badge ${statusBadge}">${valid ? 'VALIDE' : 'À CONTRÔLER'}</span>
+          </div>
+          <div class="row g-2">
+            <div class="col-12 col-md-6">
+              <div class="small text-muted">Titulaire</div>
+              <div class="fw-semibold">${escapeHtml(summary.name || 'Non disponible')}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="small text-muted">Email / identité</div>
+              <div class="fw-semibold mono small">${escapeHtml(summary.email || 'Non disponible')}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="small text-muted">Badge</div>
+              <div class="fw-semibold">${escapeHtml(summary.badgeName || 'Non disponible')}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="small text-muted">Émetteur</div>
+              <div class="fw-semibold">${escapeHtml(summary.issuerName || 'Non disponible')}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="small text-muted">Date d’émission</div>
+              <div class="fw-semibold">${escapeHtml(summary.issuedOn || '—')}</div>
+            </div>
+          </div>
+          <div class="d-flex gap-2 flex-wrap mt-3">
+            ${publicUrl ? `<a class="btn btn-sm btn-outline-primary" href="${publicUrl}" target="_blank">Page complète</a>` : ''}
+            ${qrUrl ? `<a class="btn btn-sm btn-outline-secondary" href="${qrUrl}" target="_blank">Page QR</a>` : ''}
+            <button id="verifyResetBtn" type="button" class="btn btn-sm btn-outline-dark">Vérifier un autre badge</button>
+          </div>
+        `;
+        document.getElementById('verifyResetBtn')?.addEventListener('click', () => {
+          verifyBadgeId.value = '';
+          verifyAssertionUrl.value = '';
+          verifyPngFile.value = '';
+          verifyResultCard.classList.add('d-none');
+          verifyOutput.textContent = t('verifyOutputIdle');
+          verifyBadgeId.focus();
+        });
+      }
+
+      function renderIssueAnchoringResultSummary(anchoringResult) {
+        if (!anchoringResult || (!anchoringResult.anchored && !anchoringResult.error)) return '';
+        const legacyTransaction = anchoringResult.output?.anchoring?.transaction || null;
+        const legacyError = anchoringResult.output?.anchoring_error || null;
+        const results = anchoringResult.output?.anchoring_results || (
+          legacyTransaction || legacyError
+            ? [{ provider: legacyTransaction?.provider || 'mock', anchoring: legacyTransaction ? { transaction: legacyTransaction } : null, error: legacyError }]
+            : []
+        );
+        if (!results.length) return '';
+        return results.map((item) => {
+          const transaction = item.anchoring?.transaction || null;
+          const error = item.error || null;
+          const provider = item.provider || transaction?.provider || 'mock';
+          const title = provider === 'evm' ? 'Ancrage blockchain EVM' : 'Ancrage local mock';
+          if (transaction?.status === 'anchored') {
+            return `
+              <div class="alert alert-success py-2 mt-3 mb-0">
+                <div class="fw-semibold">${title} confirmé</div>
+                <div class="small">Provider : ${escapeHtml(transaction.provider || provider)} · Réseau : ${escapeHtml(transaction.network || '—')}</div>
+                ${transaction.tx_hash ? `<div class="small mono text-break">Référence : ${escapeHtml(transaction.tx_hash)}</div>` : ''}
+              </div>
+            `;
+          }
+          const transactionError = transaction?.error_message || transaction?.status;
+          return `
+            <div class="alert alert-warning py-2 mt-3 mb-0">
+              <div class="fw-semibold">${title} non confirmé</div>
+              <div class="small">${escapeHtml(error?.detail || error?.error || transactionError || 'Consultez la sortie système pour les détails.')}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderIssueResultCard({ name, email, mode, assertionId, filename, certificateNumber, templateName, anchoringResult = null }) {
+        const verificationUrl = assertionId ? `/verify/badge/${encodeURIComponent(assertionId)}` : null;
+        const qrUrl = assertionId ? `/verify/qr/${encodeURIComponent(assertionId)}` : null;
+        const pngUrl = assertionId ? `/api/badges/${encodeURIComponent(assertionId)}/png` : null;
+        const jsonUrl = assertionId ? `/api/badges/${encodeURIComponent(assertionId)}/json` : null;
+        issueResultCard.classList.remove('d-none');
+        issueResultCard.innerHTML = `
+          <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+            <div>
+              <div class="small text-muted text-uppercase">Résultat d’émission</div>
+              <div class="h5 mb-1">Badge émis avec succès</div>
+              <div class="text-muted">${escapeHtml(templateName || (mode === 'png' ? 'PNG baked' : 'Assertion JSON'))}</div>
+            </div>
+            ${certificateNumber ? `<span class="badge text-bg-primary">N° ${escapeHtml(certificateNumber)}</span>` : ''}
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-md-6">
+              <div class="small text-muted">Titulaire</div>
+              <div class="fw-semibold">${escapeHtml(name || '—')}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="small text-muted">Email</div>
+              <div class="fw-semibold mono small">${escapeHtml(email || '—')}</div>
+            </div>
+            <div class="col-12">
+              <div class="small text-muted">Identifiant public</div>
+              <div class="mono small">${escapeHtml(assertionId || 'Non disponible')}</div>
+            </div>
+          </div>
+          <div class="d-flex gap-2 flex-wrap">
+            ${pngUrl && mode === 'png' ? `<a class="btn btn-sm btn-success" href="${pngUrl}" target="_blank">Télécharger PNG</a>` : ''}
+            ${verificationUrl ? `<a class="btn btn-sm btn-outline-primary" href="${verificationUrl}" target="_blank">Page de vérification</a>` : ''}
+            ${qrUrl ? `<a class="btn btn-sm btn-outline-secondary" href="${qrUrl}" target="_blank">Page QR</a>` : ''}
+            ${jsonUrl ? `<a class="btn btn-sm btn-outline-dark" href="${jsonUrl}" target="_blank">JSON expert</a>` : ''}
+            <button type="button" id="issueSimilarBtn" class="btn btn-sm btn-outline-success">Émettre un autre badge similaire</button>
+          </div>
+          ${filename ? `<div class="small text-muted mt-2">Fichier téléchargé : ${escapeHtml(filename)}</div>` : ''}
+          ${renderIssueAnchoringResultSummary(anchoringResult)}
+        `;
+        const similarBtn = document.getElementById('issueSimilarBtn');
+        if (similarBtn) {
+          similarBtn.addEventListener('click', () => {
+            document.getElementById('issueName').value = '';
+            document.getElementById('issueEmail').value = '';
+            issueStatus.textContent = 'Vous pouvez saisir un nouveau titulaire avec le même modèle.';
+            document.getElementById('issueName').focus();
+          });
+        }
+      }
+
+      function renderStats(stats) {
+        const labels = t('stats');
+        const items = [
+          [labels[0], stats.total_badges],
+          [labels[1], stats.total_json],
+          [labels[2], stats.total_png],
+          [labels[3], stats.hosted_ready],
+          [currentLang === 'fr' ? 'Statut' : currentLang === 'en' ? 'Status' : 'Статус', currentLang === 'fr' ? 'En ligne' : currentLang === 'en' ? 'Online' : 'Онлайн'],
+          [labels[5], stats.latest_badge || '—'],
+        ];
+
+          statsRow.innerHTML = items.map(([label, value]) => `
+          <div class="col-12 col-sm-6 col-lg-4 col-xl-2">
+            <div class="card stat-card bg-light h-100">
+              <div class="card-body">
+                <div class="text-muted small">${label}</div>
+                <div class="fw-semibold ${label.includes('URL') || label.includes('badge') ? 'small mono' : 'fs-4'}" title="${value}">${value}</div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        baseUrlStatus.textContent = currentLang === 'fr' ? 'Interface active' : currentLang === 'en' ? 'Interface active' : 'Панель активна';
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function collectSearchText(value) {
+        if (value === null || value === undefined) return '';
+        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+          return String(value);
+        }
+        if (Array.isArray(value)) {
+          return value.map(collectSearchText).join(' ');
+        }
+        if (typeof value === 'object') {
+          return Object.values(value).map(collectSearchText).join(' ');
+        }
+        return '';
+      }
+
+      function renderAnchoringProviderLine(statusData) {
+        const data = statusData || {};
+        const label = data.label || data.status || 'not_requested';
+        const tone = data.tone || 'secondary';
+        const network = data.network ? `<span class="badge text-bg-secondary me-1">Réseau : ${escapeHtml(data.network)}</span>` : '';
+        const txHash = data.tx_hash ? `<div class="small mono text-break mt-1">Référence : ${escapeHtml(data.tx_hash)}</div>` : '';
+        const explorer = data.explorer_tx_url ? `<div class="small mt-1"><a href="${escapeHtml(data.explorer_tx_url)}" target="_blank" rel="noopener noreferrer">Explorer transaction</a></div>` : '';
+        return `
+          <div class="mt-2">
+            <div><strong>${escapeHtml(data.title || 'Ancrage')}:</strong> <span class="badge text-bg-${escapeHtml(tone)}">${escapeHtml(label)}</span></div>
+            <div class="mt-1"><span class="badge text-bg-secondary me-1">Provider : ${escapeHtml(data.provider || '—')}</span>${network}</div>
+            ${txHash}${explorer}
+          </div>
+        `;
+      }
+
+      function renderAnchoringAdminSummary(anchoring) {
+        const data = anchoring || {};
+        return `
+          <div class="mt-2 pt-2 border-top">
+            ${renderAnchoringProviderLine(data.mock || { provider: 'mock', title: 'Ancrage local mock', status: data.provider === 'mock' ? data.status : 'not_requested', label: data.provider === 'mock' ? data.label : 'Ancrage non demandé', tone: data.provider === 'mock' ? data.tone : 'secondary', network: data.provider === 'mock' ? data.network : null, tx_hash: data.provider === 'mock' ? data.tx_hash : null })}
+            ${renderAnchoringProviderLine(data.evm || { provider: 'evm', title: 'Ancrage blockchain EVM', status: data.provider === 'evm' ? data.status : 'not_requested', label: data.provider === 'evm' ? data.label : 'Ancrage non demandé', tone: data.provider === 'evm' ? data.tone : 'secondary', network: data.provider === 'evm' ? data.network : null, tx_hash: data.provider === 'evm' ? data.tx_hash : null, explorer_tx_url: data.provider === 'evm' ? data.explorer_tx_url : null })}
+          </div>
+        `;
+      }
+
+      function renderRevocationAdminSummary(revocation, blockchainRevocation) {
+        const local = revocation || {};
+        const blockchain = blockchainRevocation || {};
+        const localLabel = local.label || (local.revoked ? 'Credential révoqué' : 'Credential actif');
+        const localTone = local.tone || (local.revoked ? 'danger' : 'success');
+        const blockchainLabel = blockchain.label || 'Révocation blockchain non demandée';
+        const blockchainTone = blockchain.tone || 'secondary';
+        const network = blockchain.network ? `<span class="badge text-bg-secondary me-1">Réseau : ${escapeHtml(blockchain.network)}</span>` : '';
+        const txHash = blockchain.tx_hash ? `<div class="small mono text-break mt-1">Référence revoke : ${escapeHtml(blockchain.tx_hash)}</div>` : '';
+        const explorer = blockchain.explorer_tx_url ? `<div class="small mt-1"><a href="${escapeHtml(blockchain.explorer_tx_url)}" target="_blank" rel="noopener noreferrer">Explorer transaction revoke</a></div>` : '';
+        const error = blockchain.error_message ? `<div class="small text-danger mt-1">${escapeHtml(blockchain.error_message)}</div>` : '';
+        const localMessage = local.message ? `<div class="small text-muted mt-1">${escapeHtml(local.message)}</div>` : '';
+        return `
+          <div class="mt-2 pt-2 border-top">
+            <div><strong>Révocation locale OBadgeNS:</strong> <span class="badge text-bg-${escapeHtml(localTone)}">${escapeHtml(localLabel)}</span></div>
+            ${localMessage}
+            ${local.reason_category ? `<div class="small text-muted mt-1">Catégorie : ${escapeHtml(local.reason_category)}</div>` : ''}
+            ${local.updated_at ? `<div class="small text-muted mt-1">Mise à jour : ${escapeHtml(local.updated_at)}</div>` : ''}
+            <div class="mt-2"><strong>Révocation blockchain EVM:</strong> <span class="badge text-bg-${escapeHtml(blockchainTone)}">${escapeHtml(blockchainLabel)}</span></div>
+            <div class="mt-1"><span class="badge text-bg-secondary me-1">Provider : ${escapeHtml(blockchain.provider || 'evm')}</span>${network}</div>
+            ${txHash}${explorer}${error}
+          </div>
+        `;
+      }
+
+      function renderAuditAdminSummary(audit) {
+        const data = audit || {};
+        if (data.available === false) {
+          return `
+            <div class="mt-2 pt-2 border-top">
+              <div><strong>Audit trail:</strong> <span class="badge text-bg-warning">indisponible</span></div>
+            </div>
+          `;
+        }
+        const items = Array.isArray(data.items) ? data.items : [];
+        const preview = items.slice(-5).reverse();
+        const rows = preview.length
+          ? preview.map((event) => `
+              <li class="mb-1">
+                <span class="badge text-bg-light border me-1">${escapeHtml(event.event_type || 'event')}</span>
+                <span class="small text-muted">${escapeHtml(event.created_at || '')}</span>
+                ${event.actor ? `<span class="small text-muted"> · ${escapeHtml(event.actor)}</span>` : ''}
+              </li>
+            `).join('')
+          : '<li class="small text-muted">Aucun événement enregistré.</li>';
+        return `
+          <div class="mt-2 pt-2 border-top">
+            <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+              <div><strong>Audit trail:</strong> <span class="badge text-bg-info">${Number(data.count || items.length)} événement(s)</span></div>
+              <a class="small" href="/api/badges/${encodeURIComponent(state.selectedId || '')}/audit" target="_blank">JSON audit</a>
+            </div>
+            <ul class="mt-2 mb-0 ps-3">${rows}</ul>
+          </div>
+        `;
+      }
+
+      function renderTable() {
+        resultsCount.textContent = `${state.filteredBadges.length} ${t('resultsCountLabel')}`;
+        if (!state.filteredBadges.length) {
+          badgesTbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">${t('noBadgesFiltered')}</td></tr>`;
+          return;
+        }
+
+        badgesTbody.innerHTML = state.filteredBadges.map((item) => {
+          const holderName = item.name || item.assertion?.admin_recipient?.name || 'Non disponible';
+          const holderEmail = item.email || item.assertion?.admin_recipient?.email || 'Non disponible';
+          const certificateNumber = item.assertion?.field_values?.certificate_number || null;
+          return `
+            <tr data-id="${escapeHtml(item.assertion_id)}" class="${state.selectedId === item.assertion_id ? 'table-active' : ''}">
+              <td>
+                <div class="fw-semibold">${escapeHtml(holderName)}</div>
+                ${certificateNumber ? `<div class="small text-muted">N° ${escapeHtml(certificateNumber)}</div>` : ''}
+              </td>
+              <td class="mono small">${escapeHtml(holderEmail)}</td>
+              <td>
+                <div class="fw-semibold">${escapeHtml(item.badge_name)}</div>
+                <div class="text-muted small">${escapeHtml(item.issuer_name)}</div>
+              </td>
+              <td class="small">${escapeHtml(item.issued_on_display || item.issued_on || '—')}</td>
+              <td>
+                ${item.has_json ? '<span class="badge text-bg-primary me-1">Assertion</span>' : '<span class="badge text-bg-warning me-1">JSON absent</span>'}
+                ${item.has_png ? '<span class="badge text-bg-success">PNG</span>' : '<span class="badge text-bg-secondary">PNG absent</span>'}
+              </td>
+              <td>
+                <div class="d-flex gap-1 flex-wrap">
+                  <button class="btn btn-sm btn-outline-primary action-view" data-id="${escapeHtml(item.assertion_id)}">Consulter</button>
+                  <a class="btn btn-sm btn-outline-dark" href="/verify/badge/${encodeURIComponent(item.assertion_id)}" target="_blank">Vérifier</a>
+                  ${item.has_png ? `<a class="btn btn-sm btn-outline-success" href="${escapeHtml(item.png_url)}" target="_blank">PNG</a>` : ''}
+                  <details class="technical-details">
+                    <summary class="btn btn-sm btn-outline-secondary">Expert</summary>
+                    <div class="mt-2 d-grid gap-1">
+                      <div class="mono small">${escapeHtml(item.assertion_id)}</div>
+                      <a class="btn btn-sm btn-outline-secondary" href="${escapeHtml(item.json_url)}" target="_blank">JSON</a>
+                      <a class="btn btn-sm btn-outline-secondary" href="/verify/qr/${encodeURIComponent(item.assertion_id)}" target="_blank">QR</a>
+                    </div>
+                  </details>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        badgesTbody.querySelectorAll('tr').forEach((row) => {
+          row.addEventListener('click', (event) => {
+            if (event.target.closest('a') || event.target.closest('button')) return;
+            selectBadge(row.dataset.id);
+          });
+        });
+
+        badgesTbody.querySelectorAll('.action-view').forEach((button) => {
+          button.addEventListener('click', (event) => {
+            event.stopPropagation();
+            selectBadge(button.dataset.id);
+          });
+        });
+      }
+
+      async function applyFilter() {
+        const query = searchInput.value.trim().toLowerCase();
+        const sourceItems = query
+          ? await (async () => {
+              const response = await fetch(`/api/badges/search?query=${encodeURIComponent(searchInput.value.trim())}`);
+              if (!response.ok) return state.badges;
+              const data = await response.json();
+              return data.items || [];
+            })()
+          : state.badges;
+
+        state.filteredBadges = sourceItems.filter((item) => {
+          if (filterJson.checked && !item.has_json) return false;
+          if (filterPng.checked && !item.has_png) return false;
+          if (filterHosted.checked && !String(item.public_assertion_url || '').startsWith('http')) return false;
+          if (!query) return true;
+          const haystack = collectSearchText(item).toLowerCase();
+          return haystack.includes(query);
+        });
+        renderTable();
+      }
+
+      async function loadDashboard(selectId = null) {
+        badgesTbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">${t('loadingList')}</td></tr>`;
+        const response = await fetch('/api/badges');
+        const data = await response.json();
+        state.badges = data.items || [];
+        renderStats(data.stats || {});
+        applyFilter();
+
+        const nextSelection = selectId || state.selectedId || state.badges[0]?.assertion_id || null;
+        if (nextSelection) {
+          await selectBadge(nextSelection);
+        } else {
+          emptyInspector.classList.remove('d-none');
+          inspector.classList.add('d-none');
+          currentBadgeStatus.textContent = t('notSelected');
+        }
+      }
+
+      async function selectBadge(assertionId) {
+        state.selectedId = assertionId;
+        renderTable();
+        const response = await fetch(`/api/badges/${encodeURIComponent(assertionId)}`);
+        if (!response.ok) {
+          setSystemOutput({ error: `Unable to load badge: ${assertionId}` });
+          return;
+        }
+
+        const item = await response.json();
+        const credentialStatus = item.credential_status || item.revocation || {};
+        emptyInspector.classList.add('d-none');
+        inspector.classList.remove('d-none');
+        currentBadgeStatus.textContent = item.assertion_id;
+
+        badgePreview.src = item.has_png ? item.png_preview_url : '/badge.png';
+        badgePreview.style.opacity = item.has_png ? '1' : '0.5';
+        badgeMeta.innerHTML = `
+          <div><strong>ID:</strong> <span class="mono">${escapeHtml(item.assertion_id)}</span></div>
+          <div><strong>Issued:</strong> ${escapeHtml(item.issued_on || '—')}</div>
+          <div><strong>Hosted URL:</strong> <a href="${escapeHtml(item.public_assertion_url || '#')}" target="_blank">${escapeHtml(item.public_assertion_url || '—')}</a></div>
+          <div><strong>Verification page:</strong> <a href="/verify/badge/${encodeURIComponent(item.assertion_id)}" target="_blank">/verify/badge/${escapeHtml(item.assertion_id)}</a></div>
+          ${renderAnchoringAdminSummary(item.anchoring)}
+          ${renderRevocationAdminSummary(credentialStatus, item.blockchain_revocation)}
+          ${renderAuditAdminSummary(item.audit)}
+        `;
+        downloadJsonBtn.href = item.json_url;
+        downloadPngBtn.href = item.has_png ? item.png_url : '#';
+        downloadPngBtn.classList.toggle('disabled', !item.has_png);
+        openVerifyPageBtn.href = `/verify/badge/${encodeURIComponent(item.assertion_id)}`;
+        inspectPngBtn.disabled = !item.has_png;
+        anchorLocalBtn.disabled = !item.has_json;
+        anchorEvmBtn.disabled = !item.has_json;
+        const isLocallyRevoked = Boolean(credentialStatus.revoked);
+        const isBlockchainRevoked = Boolean(item.blockchain_revocation?.revoked);
+        revokeLocalBtn.disabled = !item.has_json || isLocallyRevoked;
+        revokeEvmBtn.disabled = !item.has_json || !isLocallyRevoked || isBlockchainRevoked;
+        if (revokeAlsoEvm) revokeAlsoEvm.checked = false;
+        anchorLocalBtn.dataset.id = item.assertion_id;
+        anchorEvmBtn.dataset.id = item.assertion_id;
+        revokeLocalBtn.dataset.id = item.assertion_id;
+        revokeEvmBtn.dataset.id = item.assertion_id;
+        deleteBtn.dataset.id = item.assertion_id;
+        saveEditBtn.dataset.id = item.assertion_id;
+        inspectPngBtn.dataset.id = item.assertion_id;
+        assertionEditor.value = JSON.stringify(item.assertion, null, 2);
+        inspectionOutput.textContent = JSON.stringify(item.png_inspection || { info: 'PNG inspection unavailable' }, null, 2);
+        setSystemOutput({ selected: item.assertion_id, has_png: item.has_png, has_json: item.has_json });
+        switchView('inspectorView');
+      }
+
+      async function loadConstructor() {
+        const [schemasResponse, templatesResponse] = await Promise.all([
+          fetch('/badge-constructor/schemas'),
+          fetch('/badge-constructor/templates'),
+        ]);
+        const schemas = schemasResponse.ok ? await schemasResponse.json() : [];
+        const templates = templatesResponse.ok ? await templatesResponse.json() : [];
+        state.constructorSchemas = schemas;
+        state.constructorTemplates = templates;
+        refreshIssueTemplateOptions();
+        refreshBatchTemplateOptions();
+
+        templateSchema.innerHTML = schemas.length
+          ? schemas.map((schema) => `<option value="${escapeHtml(schema.id)}">${escapeHtml(schema.name)}</option>`).join('')
+          : '<option value="">Aucun schéma disponible</option>';
+
+        schemasList.innerHTML = schemas.length
+          ? schemas.map((schema) => `
+              <div class="border rounded-3 p-2 mb-2 bg-light">
+                <div class="fw-semibold">${escapeHtml(schema.name)}</div>
+                <div>${escapeHtml(schema.description || 'Sans description')}</div>
+                <div class="text-muted">${(schema.fields || []).length} champ(s)</div>
+              </div>
+            `).join('')
+          : `<div class="alert alert-info mb-0 py-2">
+              Aucun schéma pour le moment. Commencez par créer un schéma à gauche, par exemple avec les champs opérateur par défaut.
+            </div>`;
+
+        templatesList.innerHTML = templates.length
+          ? templates.map((template) => `
+              <div class="border rounded-3 p-2 mb-2 bg-light">
+                <div class="d-flex justify-content-between gap-2 align-items-center">
+                  <div>
+                    <div class="fw-semibold">${escapeHtml(template.name)}</div>
+                    <div class="text-muted">Schéma : ${escapeHtml(template.schema_name || template.schema_id || 'Non associé')}</div>
+                    <div class="text-muted small">${(template.text_overlays || []).length} texte(s) sur le badge · QR ${escapeHtml(template.qr_code_placement || 'bottom-right')}</div>
+                  </div>
+                  <div class="d-flex gap-2 flex-wrap justify-content-end">
+                    <button class="btn btn-sm btn-outline-primary constructor-preview-btn" data-id="${escapeHtml(template.id)}">Aperçu</button>
+                    <button class="btn btn-sm btn-outline-success constructor-edit-btn" data-id="${escapeHtml(template.id)}">Modifier</button>
+                    <button class="btn btn-sm btn-outline-secondary constructor-duplicate-btn" data-id="${escapeHtml(template.id)}">Dupliquer</button>
+                    <button class="btn btn-sm btn-outline-danger constructor-delete-btn" data-id="${escapeHtml(template.id)}" data-name="${escapeHtml(template.name)}">Supprimer</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')
+          : `<div class="alert alert-info mb-0 py-2">
+              Aucun modèle pour le moment. Créez d’abord un schéma, puis préparez un modèle visuel avec textes et QR code.
+            </div>`;
+
+        if (!schemas.length) {
+          constructorStatus.textContent = 'Aucun schéma disponible : créez un schéma avant de préparer un modèle.';
+        }
+
+        templatesList.querySelectorAll('.constructor-preview-btn').forEach((button) => {
+          button.addEventListener('click', () => showConstructorPreview(button.dataset.id));
+        });
+        templatesList.querySelectorAll('.constructor-edit-btn').forEach((button) => {
+          button.addEventListener('click', () => startEditConstructorTemplate(button.dataset.id));
+        });
+        templatesList.querySelectorAll('.constructor-duplicate-btn').forEach((button) => {
+          button.addEventListener('click', () => duplicateConstructorTemplate(button.dataset.id));
+        });
+        templatesList.querySelectorAll('.constructor-delete-btn').forEach((button) => {
+          button.addEventListener('click', () => deleteConstructorTemplate(button.dataset.id, button.dataset.name));
+        });
+      }
+
+      function resetTemplateForm() {
+        state.editingTemplateId = null;
+        state.templateBackgroundReset = false;
+        state.templateLastPreviewSignature = null;
+        templateForm.reset();
+        templateFormTitle.textContent = 'Nouveau modèle';
+        templateSubmitBtn.textContent = 'Enregistrer ce modèle';
+        templateSubmitBtn.classList.remove('btn-primary');
+        templateSubmitBtn.classList.add('btn-success');
+        templateSaveEditTopBtn.classList.add('d-none');
+        templateCancelEditBtn.classList.add('d-none');
+        templatePostSaveActions.classList.add('d-none');
+        document.getElementById('templateQrPlacement').value = 'bottom-right';
+        document.getElementById('templateQrSize').value = '0.22';
+        state.qrOffsetX = 0;
+        state.qrOffsetY = 0;
+        document.getElementById('templateTextSource').value = 'static';
+        document.getElementById('templateText').value = 'OBadgeNS';
+        document.getElementById('templateText').disabled = false;
+        document.getElementById('templateText').placeholder = 'Ex. OBadgeNS';
+        document.getElementById('templateTextX').value = '24';
+        document.getElementById('templateTextY').value = '24';
+        document.getElementById('templateTextSize').value = '24';
+        document.getElementById('templateTextColor').value = '#0f172a';
+        document.getElementById('templatePositionPreset').value = 'custom';
+        templateBackgroundImage.value = '';
+        templateBackgroundHelp.textContent = 'Optionnel. Si aucun PNG n’est choisi, le fond standard OBadgeNS sera utilisé.';
+        templateBackgroundResetBtn.classList.add('d-none');
+        state.templateOverlayDrafts = [];
+        resetOverlayEditor();
+        renderTemplateOverlayDrafts();
+        renderConstructorOverlayHandles();
+      }
+
+      function startEditConstructorTemplate(templateId) {
+        const template = state.constructorTemplates.find((item) => item.id === templateId);
+        if (!template) {
+          constructorStatus.textContent = 'Modèle introuvable dans la liste chargée.';
+          return;
+        }
+        state.editingTemplateId = template.id;
+        state.templateBackgroundReset = false;
+        state.templateLastPreviewSignature = null;
+        templateFormTitle.textContent = `Modifier le modèle : ${template.name}`;
+        templateSubmitBtn.textContent = 'Enregistrer les modifications';
+        templateSubmitBtn.classList.remove('btn-success');
+        templateSubmitBtn.classList.add('btn-primary');
+        templateSaveEditTopBtn.classList.remove('d-none');
+        templateCancelEditBtn.classList.remove('d-none');
+        document.getElementById('templateName').value = template.name || '';
+        templateSchema.value = template.schema_id || '';
+        document.getElementById('templateQrPlacement').value = template.qr_code_placement || 'bottom-right';
+        document.getElementById('templateQrSize').value = String(template.qr_code_size || 0.22);
+        state.qrOffsetX = Number(template.qr_code_offset_x || 0);
+        state.qrOffsetY = Number(template.qr_code_offset_y || 0);
+        state.templateOverlayDrafts = Array.isArray(template.text_overlays)
+          ? template.text_overlays.map((overlay) => ({ ...overlay }))
+          : [];
+        templateBackgroundImage.value = '';
+        templateBackgroundHelp.textContent = template.background_image
+          ? 'Un fond personnalisé est enregistré. Choisissez un nouveau PNG pour le remplacer, ou utilisez le fond standard.'
+          : 'Aucun fond personnalisé enregistré : le fond standard OBadgeNS est utilisé.';
+        templateBackgroundResetBtn.classList.toggle('d-none', !template.background_image);
+        resetOverlayEditor();
+        renderTemplateOverlayDrafts();
+        showConstructorPreview(template.id);
+        constructorStatus.textContent = 'Mode édition actif. Modifiez les champs puis enregistrez.';
+      }
+
+      function showConstructorPreview(templateId) {
+        const template = state.constructorTemplates.find((item) => item.id === templateId);
+        constructorPreview.src = `/badge-constructor/templates/${encodeURIComponent(templateId)}/preview?ts=${Date.now()}`;
+        constructorPreview.classList.remove('d-none');
+        constructorPreview.onload = applyConstructorZoom;
+        constructorStatus.textContent = template
+          ? `Aperçu du modèle « ${template.name} ».`
+          : `Aperçu du modèle ${templateId}`;
+      }
+
+      function showTemplatePostSaveActions(templateId) {
+        if (!templateId) return;
+        templatePostSaveActions.dataset.templateId = templateId;
+        templatePostSaveActions.classList.remove('d-none');
+      }
+
+      function invalidateTemplatePreview(reason = '') {
+        state.templateLastPreviewSignature = null;
+        templatePostSaveActions.classList.add('d-none');
+        if (reason) constructorStatus.textContent = reason;
+      }
+
+      function normalizeTemplateDraftForSignature(payload) {
+        return {
+          name: String(payload.name || '').trim(),
+          schema_id: payload.schema_id || null,
+          background_image: payload.background_image || null,
+          text_overlays: (payload.text_overlays || []).map((overlay) => ({
+            content_type: overlay.content_type,
+            static_text: overlay.static_text || '',
+            field_id: overlay.field_id || '',
+            position_x: Math.round(Number(overlay.position_x || 0)),
+            position_y: Math.round(Number(overlay.position_y || 0)),
+            font_size: Math.round(Number(overlay.font_size || 24)),
+            font_color: overlay.font_color || '#0f172a',
+          })),
+          qr_code_placement: payload.qr_code_placement || 'bottom-right',
+          qr_code_size: Number(payload.qr_code_size || 0.22),
+          qr_code_offset_x: Math.round(Number(payload.qr_code_offset_x || 0)),
+          qr_code_offset_y: Math.round(Number(payload.qr_code_offset_y || 0)),
+        };
+      }
+
+      function templateDraftSignature(payload) {
+        return JSON.stringify(normalizeTemplateDraftForSignature(payload));
+      }
+
+      function validateTemplateDraftPayload(payload) {
+        if (!String(payload.name || '').trim()) {
+          return 'Donnez un nom au modèle avant de l’enregistrer.';
+        }
+        if (!payload.schema_id) {
+          return 'Choisissez les données demandées lors de l’émission avant de prévisualiser ou enregistrer le modèle.';
+        }
+        if (!payload.text_overlays || !payload.text_overlays.length) {
+          return 'Ajoutez au moins un texte au modèle pour vérifier le rendu avant enregistrement.';
+        }
+        const invalidOverlay = payload.text_overlays.find((overlay) => {
+          if (overlay.content_type === 'static') return !String(overlay.static_text || '').trim();
+          return !String(overlay.field_id || '').trim();
+        });
+        if (invalidOverlay) {
+          return 'Un texte du modèle est incomplet : renseignez un texte fixe ou une source dynamique.';
+        }
+        const qrSize = Number(payload.qr_code_size || 0);
+        if (!Number.isFinite(qrSize) || qrSize < 0.05 || qrSize > 1) {
+          return 'La taille du QR doit être comprise entre 0.05 et 1.';
+        }
+        return null;
+      }
+
+      function selectTemplateForIssue(templateId) {
+        if (!templateId) return;
+        switchView('issueView');
+        issueTemplate.value = templateId;
+        renderIssueTemplateFields();
+        issueStatus.textContent = 'Modèle sélectionné depuis le constructeur. Émettez un badge de test pour valider le rendu final.';
+        document.getElementById('issueName').focus();
+      }
+
+      function selectTemplateForBatch(templateId) {
+        if (!templateId) return;
+        switchView('batchIssueView');
+        batchTemplate.value = templateId;
+        renderBatchTemplateRequirements();
+        state.batchPreview = null;
+        batchGenerateBtn.disabled = true;
+        batchIssueStatus.textContent = 'Modèle sélectionné depuis le constructeur. Importez un CSV ou Excel puis lancez la prévisualisation.';
+      }
+
+      async function duplicateConstructorTemplate(templateId) {
+        const response = await fetch(`/badge-constructor/templates/${encodeURIComponent(templateId)}/duplicate`, { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) {
+          constructorStatus.textContent = 'Erreur lors de la duplication du modèle.';
+          setSystemOutput(data);
+          return;
+        }
+        constructorStatus.textContent = data.message || 'Modèle dupliqué.';
+        setSystemOutput(data);
+        await loadConstructor();
+        if (data.id) showConstructorPreview(data.id);
+      }
+
+      async function deleteConstructorTemplate(templateId, templateName = '') {
+        if (!templateId) return;
+        const label = templateName || templateId;
+        if (!window.confirm(`Supprimer le modèle « ${label} » ? Cette action le retirera de la liste des modèles disponibles.`)) {
+          return;
+        }
+        const response = await fetch(`/badge-constructor/templates/${encodeURIComponent(templateId)}`, { method: 'DELETE' });
+        const data = await response.json().catch(async () => ({ detail: await response.text() }));
+        if (!response.ok) {
+          constructorStatus.textContent = 'Erreur lors de la suppression du modèle.';
+          setSystemOutput(data);
+          return;
+        }
+        if (state.editingTemplateId === templateId) {
+          resetTemplateForm();
+        }
+        if (constructorPreview.getAttribute('src')?.includes(encodeURIComponent(templateId))) {
+          constructorPreview.removeAttribute('src');
+          constructorPreview.classList.add('d-none');
+          constructorOverlayLayer.innerHTML = '';
+        }
+        constructorStatus.textContent = data.message || 'Modèle supprimé.';
+        setSystemOutput(data);
+        await loadConstructor();
+      }
+
+      function buildCurrentOverlay() {
+        const textSource = document.getElementById('templateTextSource').value;
+        const overlayText = document.getElementById('templateText').value.trim();
+        const base = {
+          position_x: Number(document.getElementById('templateTextX').value || 0),
+          position_y: Number(document.getElementById('templateTextY').value || 0),
+          font_size: Number(document.getElementById('templateTextSize').value || 24),
+          font_color: document.getElementById('templateTextColor').value || '#0f172a',
+        };
+        if (textSource === 'static') {
+          if (!overlayText) return null;
+          return { content_type: 'static', static_text: overlayText, ...base };
+        }
+        return { content_type: 'field', field_id: textSource, ...base };
+      }
+
+      function constructorPreviewMetrics() {
+        const rect = constructorPreview.getBoundingClientRect();
+        const naturalWidth = constructorPreview.naturalWidth || rect.width || 1;
+        const naturalHeight = constructorPreview.naturalHeight || rect.height || 1;
+        return {
+          width: rect.width || naturalWidth,
+          height: rect.height || naturalHeight,
+          naturalWidth,
+          naturalHeight,
+          scaleX: (rect.width || naturalWidth) / naturalWidth,
+          scaleY: (rect.height || naturalHeight) / naturalHeight,
+        };
+      }
+
+      function applyConstructorZoom() {
+        if (!constructorPreviewStage || !constructorPreview) return;
+        const naturalWidth = constructorPreview.naturalWidth || 1;
+        const naturalHeight = constructorPreview.naturalHeight || 1;
+        const selectedZoom = constructorZoomSelect.value;
+        let zoom = Number(selectedZoom || 1.5);
+        if (selectedZoom === 'fit') {
+          const availableWidth = Math.max(240, (constructorPreviewWorkbench.clientWidth || 720) - 32);
+          zoom = Math.min(2, Math.max(0.5, availableWidth / naturalWidth));
+        }
+        state.constructorZoom = zoom;
+        constructorPreview.style.width = `${Math.round(naturalWidth * zoom)}px`;
+        constructorPreview.style.height = `${Math.round(naturalHeight * zoom)}px`;
+        constructorPreviewStage.style.width = constructorPreview.style.width;
+        constructorPreviewStage.style.height = constructorPreview.style.height;
+        renderConstructorOverlayHandles();
+        updateConstructorPrecisionStatus();
+      }
+
+      function updateConstructorPrecisionStatus() {
+        const zoomLabel = constructorZoomSelect.value === 'fit'
+          ? `Fit (${Math.round((state.constructorZoom || 1) * 100)}%)`
+          : `${Math.round((state.constructorZoom || Number(constructorZoomSelect.value) || 1) * 100)}%`;
+        const index = activeOverlayIndex();
+        const overlay = index !== null ? state.templateOverlayDrafts[index] : null;
+        constructorPrecisionStatus.textContent = overlay
+          ? `Zoom ${zoomLabel}. Texte ${index + 1}: X=${Math.round(overlay.position_x || 0)}, Y=${Math.round(overlay.position_y || 0)}.`
+          : `Zoom ${zoomLabel}. Sélectionnez un texte pour ajuster finement sa position.`;
+      }
+
+      function activeOverlayIndex() {
+        if (state.editingOverlayIndex !== null && state.editingOverlayIndex !== undefined) return state.editingOverlayIndex;
+        return state.templateOverlayDrafts.length ? 0 : null;
+      }
+
+      function qrPanelNaturalSize(metrics = constructorPreviewMetrics()) {
+        const sizeRatio = Number(document.getElementById('templateQrSize').value || 0.22);
+        const qrTargetSize = Math.max(96, Math.round(Math.min(metrics.naturalWidth, metrics.naturalHeight) * sizeRatio));
+        const quietZone = Math.max(8, Math.floor(qrTargetSize / 14));
+        return qrTargetSize + quietZone * 2;
+      }
+
+      function qrSafeMargin(metrics, panelSize) {
+        const maxPossibleMargin = Math.max(0, Math.min(
+          Math.floor((metrics.naturalWidth - panelSize) / 2),
+          Math.floor((metrics.naturalHeight - panelSize) / 2),
+        ));
+        return Math.min(QR_SAFE_MARGIN, maxPossibleMargin);
+      }
+
+      function clampQrCoordinate(value, min, max) {
+        return Math.min(Math.max(value, min), Math.max(min, max));
+      }
+
+      function qrBasePosition(placement, metrics, panelSize) {
+        const margin = qrSafeMargin(metrics, panelSize);
+        const maxX = Math.max(margin, metrics.naturalWidth - panelSize - margin);
+        const maxY = Math.max(margin, metrics.naturalHeight - panelSize - margin);
+        if (placement === 'top-left') return { x: margin, y: margin };
+        if (placement === 'top-right') return { x: maxX, y: margin };
+        if (placement === 'bottom-left') return { x: margin, y: maxY };
+        if (placement === 'center') return { x: Math.round(maxX / 2), y: Math.round(maxY / 2) };
+        if (placement === 'custom') return { x: Number(state.qrOffsetX || 0), y: Number(state.qrOffsetY || 0) };
+        return { x: maxX, y: maxY };
+      }
+
+      function currentQrPosition(metrics = constructorPreviewMetrics()) {
+        const placement = document.getElementById('templateQrPlacement').value || 'bottom-right';
+        const panelSize = qrPanelNaturalSize(metrics);
+        const base = qrBasePosition(placement, metrics, panelSize);
+        const offsetX = placement === 'custom' ? 0 : Number(state.qrOffsetX || 0);
+        const offsetY = placement === 'custom' ? 0 : Number(state.qrOffsetY || 0);
+        const margin = qrSafeMargin(metrics, panelSize);
+        const maxX = Math.max(margin, metrics.naturalWidth - panelSize - margin);
+        const maxY = Math.max(margin, metrics.naturalHeight - panelSize - margin);
+        return {
+          x: clampQrCoordinate(base.x + offsetX, margin, maxX),
+          y: clampQrCoordinate(base.y + offsetY, margin, maxY),
+          size: panelSize,
+        };
+      }
+
+      function syncOverlayEditorFromOverlay(index) {
+        const overlay = state.templateOverlayDrafts[index];
+        if (!overlay) return;
+        document.getElementById('templateTextX').value = Math.round(overlay.position_x || 0);
+        document.getElementById('templateTextY').value = Math.round(overlay.position_y || 0);
+        if (state.editingOverlayIndex !== index) {
+          startEditTemplateOverlay(index);
+        }
+      }
+
+      function renderConstructorOverlayHandles() {
+        if (!constructorOverlayLayer) return;
+        constructorOverlayLayer.innerHTML = '';
+        const overlays = state.templateOverlayDrafts;
+        if (!constructorPreview.getAttribute('src')) return;
+
+        const metrics = constructorPreviewMetrics();
+        constructorOverlayLayer.style.width = `${metrics.width}px`;
+        constructorOverlayLayer.style.height = `${metrics.height}px`;
+
+        const qrPosition = currentQrPosition(metrics);
+        const qrHandle = document.createElement('button');
+        qrHandle.type = 'button';
+        qrHandle.className = 'constructor-qr-handle';
+        qrHandle.textContent = 'QR';
+        qrHandle.title = 'Déplacez le QR code avec la souris. Le placement passera en position personnalisée.';
+        qrHandle.style.left = `${qrPosition.x * metrics.scaleX}px`;
+        qrHandle.style.top = `${qrPosition.y * metrics.scaleY}px`;
+        qrHandle.style.width = `${qrPosition.size * metrics.scaleX}px`;
+        qrHandle.style.height = `${qrPosition.size * metrics.scaleY}px`;
+        qrHandle.addEventListener('pointerdown', startDragConstructorQr);
+        constructorOverlayLayer.appendChild(qrHandle);
+
+        overlays.forEach((overlay, index) => {
+          const handle = document.createElement('button');
+          handle.type = 'button';
+          handle.className = `constructor-overlay-handle${state.editingOverlayIndex === index ? ' active' : ''}`;
+          handle.dataset.index = String(index);
+          handle.textContent = overlayLabel(overlay).replace(/^Texte fixe:\s*/, '').replace(/^Champ:\s*/, '');
+          handle.title = 'Déplacez ce texte avec la souris. Les coordonnées X/Y seront mises à jour.';
+          handle.style.left = `${Number(overlay.position_x || 0) * metrics.scaleX}px`;
+          handle.style.top = `${Number(overlay.position_y || 0) * metrics.scaleY}px`;
+          handle.addEventListener('click', () => syncOverlayEditorFromOverlay(index));
+          handle.addEventListener('pointerdown', (event) => startDragConstructorOverlay(event, index));
+          constructorOverlayLayer.appendChild(handle);
+        });
+        updateConstructorPrecisionStatus();
+      }
+
+      function startDragConstructorOverlay(event, index) {
+        event.preventDefault();
+        const handle = event.currentTarget;
+        state.draggingOverlayIndex = index;
+        syncOverlayEditorFromOverlay(index);
+        handle.setPointerCapture(event.pointerId);
+        handle.addEventListener('pointermove', dragConstructorOverlay);
+        handle.addEventListener('pointerup', stopDragConstructorOverlay, { once: true });
+        handle.addEventListener('pointercancel', stopDragConstructorOverlay, { once: true });
+      }
+
+      function dragConstructorOverlay(event) {
+        const index = state.draggingOverlayIndex;
+        const overlay = state.templateOverlayDrafts[index];
+        if (!overlay) return;
+
+        const imageRect = constructorPreview.getBoundingClientRect();
+        const metrics = constructorPreviewMetrics();
+        const displayX = Math.min(Math.max(event.clientX - imageRect.left, 0), metrics.width);
+        const displayY = Math.min(Math.max(event.clientY - imageRect.top, 0), metrics.height);
+        const nextX = Math.round(displayX / metrics.scaleX);
+        const nextY = Math.round(displayY / metrics.scaleY);
+
+        overlay.position_x = nextX;
+        overlay.position_y = nextY;
+        document.getElementById('templateTextX').value = nextX;
+        document.getElementById('templateTextY').value = nextY;
+        updateConstructorPrecisionStatus();
+
+        event.currentTarget.style.left = `${displayX}px`;
+        event.currentTarget.style.top = `${displayY}px`;
+      }
+
+      function stopDragConstructorOverlay(event) {
+        event.currentTarget.releasePointerCapture?.(event.pointerId);
+        event.currentTarget.removeEventListener('pointermove', dragConstructorOverlay);
+        state.draggingOverlayIndex = null;
+        renderTemplateOverlayDrafts();
+        renderConstructorOverlayHandles();
+        invalidateTemplatePreview('Position du texte mise à jour par glisser-déposer. Relancez l’aperçu avant d’enregistrer.');
+      }
+
+      function nudgeActiveConstructorOverlay(dx, dy, step = 1) {
+        const index = activeOverlayIndex();
+        if (index === null || !state.templateOverlayDrafts[index]) {
+          constructorStatus.textContent = 'Sélectionnez ou ajoutez un texte avant d’utiliser le déplacement fin.';
+          return;
+        }
+        const overlay = state.templateOverlayDrafts[index];
+        const metrics = constructorPreviewMetrics();
+        const nextX = Math.min(Math.max(Math.round(Number(overlay.position_x || 0) + dx * step), 0), Math.max(0, Math.round(metrics.naturalWidth)));
+        const nextY = Math.min(Math.max(Math.round(Number(overlay.position_y || 0) + dy * step), 0), Math.max(0, Math.round(metrics.naturalHeight)));
+        overlay.position_x = nextX;
+        overlay.position_y = nextY;
+        document.getElementById('templateTextX').value = nextX;
+        document.getElementById('templateTextY').value = nextY;
+        if (state.editingOverlayIndex !== index) {
+          startEditTemplateOverlay(index);
+        }
+        renderTemplateOverlayDrafts();
+        invalidateTemplatePreview(`Position ajustée finement : X=${nextX}, Y=${nextY}. Relancez l’aperçu avant d’enregistrer.`);
+      }
+
+      function startDragConstructorQr(event) {
+        event.preventDefault();
+        const handle = event.currentTarget;
+        state.draggingQr = true;
+        handle.setPointerCapture(event.pointerId);
+        handle.addEventListener('pointermove', dragConstructorQr);
+        handle.addEventListener('pointerup', stopDragConstructorQr, { once: true });
+        handle.addEventListener('pointercancel', stopDragConstructorQr, { once: true });
+      }
+
+      function dragConstructorQr(event) {
+        if (!state.draggingQr) return;
+        const imageRect = constructorPreview.getBoundingClientRect();
+        const metrics = constructorPreviewMetrics();
+        const panelSize = qrPanelNaturalSize(metrics);
+        const displaySize = panelSize * metrics.scaleX;
+        const margin = qrSafeMargin(metrics, panelSize);
+        const displayMarginX = margin * metrics.scaleX;
+        const displayMarginY = margin * metrics.scaleY;
+        const displayX = Math.min(
+          Math.max(event.clientX - imageRect.left - displaySize / 2, displayMarginX),
+          Math.max(displayMarginX, metrics.width - displaySize - displayMarginX),
+        );
+        const displayY = Math.min(
+          Math.max(event.clientY - imageRect.top - displaySize / 2, displayMarginY),
+          Math.max(displayMarginY, metrics.height - displaySize - displayMarginY),
+        );
+        const nextX = Math.round(displayX / metrics.scaleX);
+        const nextY = Math.round(displayY / metrics.scaleY);
+
+        document.getElementById('templateQrPlacement').value = 'custom';
+        state.qrOffsetX = nextX;
+        state.qrOffsetY = nextY;
+
+        event.currentTarget.style.left = `${displayX}px`;
+        event.currentTarget.style.top = `${displayY}px`;
+      }
+
+      function stopDragConstructorQr(event) {
+        event.currentTarget.releasePointerCapture?.(event.pointerId);
+        event.currentTarget.removeEventListener('pointermove', dragConstructorQr);
+        state.draggingQr = false;
+        renderConstructorOverlayHandles();
+        invalidateTemplatePreview('Position du QR mise à jour par glisser-déposer. Relancez l’aperçu avant d’enregistrer.');
+      }
+
+      function overlayLabel(overlay) {
+        const sourceLabels = {
+          name: 'Nom du participant',
+          email: 'Email du participant',
+          course_name: 'Nom du cours',
+          certificate_number: 'Numéro de certificat',
+          issue_date: 'Date d’émission',
+        };
+        return overlay.content_type === 'static'
+          ? `Texte fixe: ${overlay.static_text}`
+          : `Champ: ${sourceLabels[overlay.field_id] || overlay.field_id}`;
+      }
+
+      function renderTemplateOverlayDrafts() {
+        templateOverlayList.innerHTML = state.templateOverlayDrafts.length
+          ? state.templateOverlayDrafts.map((overlay, index) => `
+              <div class="d-flex justify-content-between align-items-center border rounded-3 p-2 mb-1 bg-light">
+                <span>${escapeHtml(overlayLabel(overlay))} — position X:${overlay.position_x}, Y:${overlay.position_y}, taille ${overlay.font_size}px</span>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-primary template-edit-overlay-btn" data-index="${index}">Modifier</button>
+                  <button type="button" class="btn btn-sm btn-outline-danger template-remove-overlay-btn" data-index="${index}">Retirer</button>
+                </div>
+              </div>
+            `).join('')
+          : `<div class="alert alert-light border mb-0 py-2">
+              Aucun texte ajouté. Choisissez une source, une position, puis cliquez sur “Ajouter ce texte au modèle”.
+            </div>`;
+        templateOverlayList.querySelectorAll('.template-edit-overlay-btn').forEach((button) => {
+          button.addEventListener('click', () => startEditTemplateOverlay(Number(button.dataset.index)));
+        });
+        templateOverlayList.querySelectorAll('.template-remove-overlay-btn').forEach((button) => {
+          button.addEventListener('click', () => {
+            const index = Number(button.dataset.index);
+            state.templateOverlayDrafts.splice(index, 1);
+            if (state.editingOverlayIndex === index) {
+              resetOverlayEditor();
+            } else if (state.editingOverlayIndex !== null && state.editingOverlayIndex > index) {
+              state.editingOverlayIndex -= 1;
+            }
+            renderTemplateOverlayDrafts();
+            renderConstructorOverlayHandles();
+            invalidateTemplatePreview('Texte retiré. Relancez l’aperçu avant d’enregistrer.');
+          });
+        });
+        renderConstructorOverlayHandles();
+      }
+
+      function resetOverlayEditor() {
+        state.editingOverlayIndex = null;
+        templateAddOverlayBtn.textContent = 'Ajouter ce texte au modèle';
+        templateAddOverlayBtn.classList.remove('btn-primary');
+        templateAddOverlayBtn.classList.add('btn-outline-primary');
+        templateCancelOverlayEditBtn.classList.add('d-none');
+        document.getElementById('templateTextSource').value = 'static';
+        document.getElementById('templateText').value = 'OBadgeNS';
+        document.getElementById('templateText').disabled = false;
+        document.getElementById('templateText').placeholder = 'Ex. OBadgeNS';
+        document.getElementById('templateTextX').value = '24';
+        document.getElementById('templateTextY').value = '24';
+        document.getElementById('templateTextSize').value = '24';
+        document.getElementById('templateTextColor').value = '#0f172a';
+        document.getElementById('templatePositionPreset').value = 'custom';
+      }
+
+      function startEditTemplateOverlay(index) {
+        const overlay = state.templateOverlayDrafts[index];
+        if (!overlay) return;
+        state.editingOverlayIndex = index;
+        const source = overlay.content_type === 'static' ? 'static' : overlay.field_id;
+        document.getElementById('templateTextSource').value = source || 'static';
+        document.getElementById('templateText').value = overlay.content_type === 'static' ? (overlay.static_text || '') : '';
+        document.getElementById('templateTextX').value = overlay.position_x ?? 0;
+        document.getElementById('templateTextY').value = overlay.position_y ?? 0;
+        document.getElementById('templateTextSize').value = overlay.font_size ?? 24;
+        document.getElementById('templateTextColor').value = overlay.font_color || '#0f172a';
+        const isStatic = document.getElementById('templateTextSource').value === 'static';
+        document.getElementById('templateText').disabled = !isStatic;
+        document.getElementById('templateText').placeholder = isStatic ? 'Ex. OBadgeNS' : 'Valeur remplie lors de l’émission';
+        templateAddOverlayBtn.textContent = 'Mettre à jour ce texte';
+        templateAddOverlayBtn.classList.remove('btn-outline-primary');
+        templateAddOverlayBtn.classList.add('btn-primary');
+        templateCancelOverlayEditBtn.classList.remove('d-none');
+        constructorStatus.textContent = `Modification du texte ${index + 1}. Ajustez les champs puis mettez à jour.`;
+        renderConstructorOverlayHandles();
+      }
+
+      function collectTemplateOverlays() {
+        if (state.templateOverlayDrafts.length) return [...state.templateOverlayDrafts];
+        const current = buildCurrentOverlay();
+        return current ? [current] : [];
+      }
+
+      function applyTemplatePositionPreset() {
+        const preset = document.getElementById('templatePositionPreset').value;
+        const positions = {
+          'top-center': { x: 128, y: 24 },
+          'center': { x: 128, y: 112 },
+          'under-name': { x: 128, y: 148 },
+          'bottom-left': { x: 24, y: 214 },
+          'bottom-center': { x: 128, y: 214 },
+          'bottom-right': { x: 214, y: 214 },
+        };
+        if (!positions[preset]) return;
+        document.getElementById('templateTextX').value = positions[preset].x;
+        document.getElementById('templateTextY').value = positions[preset].y;
+        const index = activeOverlayIndex();
+        if (index !== null && state.templateOverlayDrafts[index]) {
+          state.templateOverlayDrafts[index].position_x = positions[preset].x;
+          state.templateOverlayDrafts[index].position_y = positions[preset].y;
+          renderTemplateOverlayDrafts();
+        }
+        invalidateTemplatePreview('Position rapide appliquée. Relancez l’aperçu avant d’enregistrer.');
+      }
+
+      function readSelectedBackgroundImage() {
+        const file = templateBackgroundImage.files && templateBackgroundImage.files[0];
+        if (!file) return Promise.resolve(undefined);
+        const isPng = file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
+        if (!isPng) {
+          return Promise.reject(new Error('Le fond du badge doit être un fichier PNG.'));
+        }
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Impossible de lire le PNG de fond.'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function resolveTemplateBackgroundImage({ includeExisting = false } = {}) {
+        const selected = await readSelectedBackgroundImage();
+        if (selected !== undefined) return selected;
+        if (state.templateBackgroundReset) return null;
+        if (includeExisting && state.editingTemplateId) {
+          const currentTemplate = state.constructorTemplates.find((item) => item.id === state.editingTemplateId);
+          return currentTemplate?.background_image || null;
+        }
+        return null;
+      }
+
+      async function buildTemplateDraftPayload() {
+        const backgroundImage = await resolveTemplateBackgroundImage({ includeExisting: true });
+        return {
+          name: document.getElementById('templateName').value || 'Brouillon',
+          schema_id: templateSchema.value || null,
+          background_image: backgroundImage,
+          text_overlays: collectTemplateOverlays(),
+          qr_code_placement: document.getElementById('templateQrPlacement').value,
+          qr_code_size: Number(document.getElementById('templateQrSize').value || 0.22),
+          qr_code_offset_x: Math.round(Number(state.qrOffsetX || 0)),
+          qr_code_offset_y: Math.round(Number(state.qrOffsetY || 0)),
+        };
+      }
+
+      async function previewTemplateDraft() {
+        const payload = await buildTemplateDraftPayload();
+        const validationError = validateTemplateDraftPayload(payload);
+        if (validationError) {
+          constructorStatus.textContent = validationError;
+          setSystemOutput({ error: validationError });
+          return;
+        }
+        const response = await fetch('/badge-constructor/templates/preview-draft', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!response.ok) {
+          const error = await response.text();
+          constructorStatus.textContent = 'Erreur de prévisualisation du brouillon.';
+          setSystemOutput({ error });
+          return;
+        }
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        if (constructorPreview.dataset.objectUrl) {
+          URL.revokeObjectURL(constructorPreview.dataset.objectUrl);
+        }
+        constructorPreview.dataset.objectUrl = url;
+        constructorPreview.src = url;
+        constructorPreview.onload = applyConstructorZoom;
+        constructorPreview.classList.remove('d-none');
+        state.templateLastPreviewSignature = templateDraftSignature(payload);
+        constructorStatus.textContent = 'Aperçu du brouillon validé avec valeurs d’exemple. Vous pouvez maintenant enregistrer le modèle.';
+      }
+
+
+      function refreshBatchTemplateOptions() {
+        if (!batchTemplate) return;
+        const currentValue = batchTemplate.value;
+        batchTemplate.innerHTML = state.constructorTemplates.length
+          ? '<option value="">Choisissez un modèle…</option>' + state.constructorTemplates.map((template) => (
+              `<option value="${escapeHtml(template.id)}">${escapeHtml(template.name)}</option>`
+            )).join('')
+          : '<option value="">Aucun modèle disponible</option>';
+        if (currentValue && state.constructorTemplates.some((template) => template.id === currentValue)) {
+          batchTemplate.value = currentValue;
+        }
+        renderBatchTemplateRequirements();
+      }
+
+      function batchStatusBadge(status) {
+        const map = {
+          ready: ['text-bg-success', 'Prêt'],
+          not_passed: ['text-bg-secondary', 'Non admis'],
+          duplicate: ['text-bg-warning', 'Doublon'],
+          error: ['text-bg-danger', 'Erreur'],
+        };
+        const [klass, label] = map[status] || ['text-bg-light', status || '—'];
+        return `<span class="badge ${klass}">${escapeHtml(label)}</span>`;
+      }
+
+
+      function formatBatchRowErrors(errors = []) {
+        const normalizedErrors = (errors || []).map((error) => String(error || '').trim()).filter(Boolean);
+        if (!normalizedErrors.length) return '—';
+        if (normalizedErrors.some((error) => error.toLowerCase().includes('email invalide'))) {
+          return 'Email invalide';
+        }
+        return normalizedErrors
+          .map((error) => error.replace(/Champ obligatoire manquant : [0-9a-f]{8}-[0-9a-f-]{27,}/i, 'Champ obligatoire manquant'))
+          .join('; ');
+      }
+
+      function renderBatchSummary(preview) {
+        if (!preview) {
+          batchSummaryCard.classList.add('d-none');
+          batchSummaryCard.innerHTML = '';
+          batchRowsCount.textContent = 'Aucune prévisualisation';
+          return;
+        }
+        batchSummaryCard.classList.remove('d-none');
+        batchSummaryCard.innerHTML = `
+          <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-2">
+            <div>
+              <div class="small text-uppercase text-muted">Prévisualiser le fichier</div>
+              <div class="h5 mb-0">${Number(preview.ready_rows || 0)} prêt(s) à émettre</div>
+            </div>
+            <span class="badge text-bg-primary">${Number(preview.total_rows || 0)} ligne(s)</span>
+          </div>
+          <div class="row g-2 small">
+            <div class="col-6 col-md-3"><div class="status-chip"><div class="text-muted">Prêt</div><div class="fw-semibold">${Number(preview.ready_rows || 0)}</div></div></div>
+            <div class="col-6 col-md-3"><div class="status-chip"><div class="text-muted">Non admis</div><div class="fw-semibold">${Number(preview.skipped_not_passed || 0)}</div></div></div>
+            <div class="col-6 col-md-3"><div class="status-chip"><div class="text-muted">Doublons</div><div class="fw-semibold">${Number(preview.skipped_duplicates || 0)}</div></div></div>
+            <div class="col-6 col-md-3"><div class="status-chip"><div class="text-muted">Erreurs</div><div class="fw-semibold">${Number(preview.errors || 0)}</div></div></div>
+          </div>
+        `;
+        batchRowsCount.textContent = `${Number(preview.total_rows || 0)} ligne(s)`;
+      }
+
+      function renderBatchRows(rows = []) {
+        if (!rows.length) {
+          batchRowsTbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Aucune ligne à afficher.</td></tr>';
+          return;
+        }
+        batchRowsTbody.innerHTML = rows.map((row) => `
+          <tr>
+            <td>${escapeHtml(row.row_number ?? '')}</td>
+            <td>${batchStatusBadge(row.status)}</td>
+            <td>${escapeHtml(row.name || '—')}</td>
+            <td>${escapeHtml(row.email || '—')}</td>
+            <td class="small text-muted">${escapeHtml(formatBatchRowErrors(row.errors || []))}</td>
+          </tr>
+        `).join('');
+      }
+
+      function selectedBatchTemplateName() {
+        return state.constructorTemplates.find((template) => template.id === batchTemplate.value)?.name || batchTemplate.value;
+      }
+
+
+      function selectedBatchTemplate() {
+        return state.constructorTemplates.find((template) => template.id === batchTemplate.value) || null;
+      }
+
+      function selectedBatchSchema() {
+        const template = selectedBatchTemplate();
+        if (!template || !template.schema_id) return null;
+        return state.constructorSchemas.find((schema) => schema.id === template.schema_id) || null;
+      }
+
+      function renderBatchTemplateRequirements() {
+        const box = document.getElementById('batchTemplateRequirements');
+        if (!box) return;
+        if (batchTemplateDownloadLink) {
+          batchTemplateDownloadLink.href = batchTemplate.value
+            ? `/badge-constructor/templates/${encodeURIComponent(batchTemplate.value)}/batch-issue/template.xlsx`
+            : '/badge-constructor/batch-issue/template.xlsx';
+          batchTemplateDownloadLink.textContent = batchTemplate.value
+            ? 'Télécharger le modèle Excel de ce schéma'
+            : 'Télécharger le modèle Excel';
+        }
+        const schema = selectedBatchSchema();
+        if (!batchTemplate.value) {
+          box.className = 'alert alert-info small mt-2 mb-0';
+          box.innerHTML = 'Choisissez un modèle pour afficher les colonnes CSV attendues.';
+          return;
+        }
+        if (!schema) {
+          box.className = 'alert alert-secondary small mt-2 mb-0';
+          box.innerHTML = 'Ce modèle n’a pas de schéma associé. Colonnes minimales : <code>nom</code>, <code>email</code>, <code>reussi</code>.';
+          return;
+        }
+        const fields = Array.isArray(schema.fields) ? schema.fields : [];
+        const requiredFields = fields.filter((field) => field.required && !['name', 'nom', 'email'].includes(field.id));
+        const dynamicColumns = fields.map((field) => {
+          const labelColumn = String(field.label || field.id || '').replace(/[-\s]+/g, '_').toLowerCase();
+          const idColumn = String(field.id || '').replace(/[-\s]+/g, '_').toLowerCase();
+          const technicalHint = idColumn && idColumn !== labelColumn ? ` <details class="d-inline"><summary class="d-inline text-muted">technique</summary> <code>${escapeHtml(idColumn)}</code></details>` : '';
+          return `<code>${escapeHtml(labelColumn)}</code>${field.label ? ` <span class="text-muted">(${escapeHtml(field.label)})</span>` : ''}${field.required ? ' <span class="text-danger">*</span>' : ''}${technicalHint}`;
+        }).join(', ');
+        box.className = requiredFields.length ? 'alert alert-warning small mt-2 mb-0' : 'alert alert-info small mt-2 mb-0';
+        box.innerHTML = `
+          <div class="fw-semibold mb-1">Colonnes CSV attendues pour ce modèle</div>
+          <div>Colonnes minimales : <code>nom</code>, <code>email</code>, <code>reussi</code>.</div>
+          ${dynamicColumns ? `<div class="mt-1">Champs du schéma : ${dynamicColumns}</div>` : ''}
+          ${requiredFields.length ? '<div class="mt-1 text-danger">Les champs marqués * doivent être présents comme colonnes CSV. Utilisez de préférence le nom lisible affiché en premier.</div>' : ''}
+        `;
+      }
+
+      async function previewBatchIssue() {
+        const templateId = batchTemplate.value;
+        const file = batchCsvFile.files && batchCsvFile.files[0];
+        if (!templateId) {
+          batchIssueStatus.textContent = 'Choisissez un modèle avant la prévisualisation.';
+          return;
+        }
+        if (!file) {
+          batchIssueStatus.textContent = 'Choisissez un fichier CSV ou Excel (.xlsx) avant la prévisualisation.';
+          return;
+        }
+        batchIssueStatus.textContent = 'Analyse du fichier…';
+        batchPreviewBtn.disabled = true;
+        batchGenerateBtn.disabled = true;
+        batchResultCard.classList.add('d-none');
+        batchResultCard.innerHTML = '';
+        const formData = new FormData();
+        formData.append('file', file);
+        try {
+          const response = await fetch(`/badge-constructor/templates/${encodeURIComponent(templateId)}/batch-issue/preview`, {
+            method: 'POST',
+            body: formData,
+          });
+          const data = await response.json().catch(async () => ({ detail: await response.text() }));
+          if (!response.ok) {
+            batchIssueStatus.textContent = data.detail || 'Erreur de prévisualisation du CSV.';
+            setSystemOutput(data);
+            return;
+          }
+          state.batchPreview = data;
+          renderBatchSummary(data);
+          renderBatchRows(data.rows || []);
+          batchGenerateBtn.disabled = Number(data.ready_rows || 0) === 0;
+          batchIssueStatus.textContent = Number(data.ready_rows || 0)
+            ? `Prévisualisation terminée : ${data.ready_rows} ligne(s) peuvent être émises.`
+            : 'Prévisualisation terminée, mais aucune ligne n’a le statut ready.';
+          setSystemOutput(data);
+        } catch (error) {
+          batchIssueStatus.textContent = `Erreur de prévisualisation : ${String(error)}`;
+          setSystemOutput({ error: String(error) });
+        } finally {
+          batchPreviewBtn.disabled = false;
+        }
+      }
+
+      function renderBatchResult(data) {
+        const badges = data.created_badges || [];
+        batchResultCard.classList.remove('d-none');
+        batchResultCard.innerHTML = `
+          <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+            <div>
+              <div class="small text-uppercase text-muted">Résultat génération · ${escapeHtml(selectedBatchTemplateName())}</div>
+              <div class="h5 mb-1">Badges créés : ${Number(data.created || 0)}</div>
+              <div class="small text-muted">Erreurs : ${Number(data.errors || 0)} · Doublons: ${Number(data.skipped_duplicates || 0)} · Non admis: ${Number(data.skipped_not_passed || 0)}</div>
+            </div>
+            <span class="badge text-bg-success">Batch complete</span>
+          </div>
+          ${badges.length ? `
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>#</th><th>Nom</th><th>Email</th><th>Assertion</th><th>Liens</th></tr></thead>
+                <tbody>
+                  ${badges.map((badge) => `
+                    <tr>
+                      <td>${escapeHtml(badge.row_number ?? '')}</td>
+                      <td>${escapeHtml(badge.name || '')}</td>
+                      <td>${escapeHtml(badge.email || '')}</td>
+                      <td class="mono small">${escapeHtml(badge.assertion_id || '')}</td>
+                      <td class="small">
+                        <a href="${escapeHtml(badge.png_url || '#')}" target="_blank">PNG</a> ·
+                        <a href="${escapeHtml(badge.verification_url || '#')}" target="_blank">Verify</a> ·
+                        <a href="${escapeHtml(badge.qr_url || '#')}" target="_blank">QR</a>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : '<div class="text-muted">Aucun badge n’a été créé.</div>'}
+        `;
+      }
+
+      async function commitBatchIssue(event) {
+        event.preventDefault();
+        const templateId = batchTemplate.value;
+        const file = batchCsvFile.files && batchCsvFile.files[0];
+        if (!templateId || !file) {
+          batchIssueStatus.textContent = 'Choisissez un modèle et un fichier CSV avant la génération.';
+          return;
+        }
+        if (!state.batchPreview || Number(state.batchPreview.ready_rows || 0) === 0) {
+          batchIssueStatus.textContent = 'Lancez d’abord la prévisualisation et vérifiez qu’il existe des lignes ready.';
+          return;
+        }
+        if (!window.confirm(`Générer ${state.batchPreview.ready_rows} badge(s) depuis ce fichier ?`)) return;
+        batchIssueStatus.textContent = 'Génération des badges…';
+        batchPreviewBtn.disabled = true;
+        batchGenerateBtn.disabled = true;
+        const formData = new FormData();
+        formData.append('file', file);
+        try {
+          const response = await fetch(`/badge-constructor/templates/${encodeURIComponent(templateId)}/batch-issue/archive`, {
+            method: 'POST',
+            body: formData,
+          });
+          if (!response.ok) {
+            const errorPayload = await response.json().catch(async () => ({ detail: await response.text() }));
+            batchIssueStatus.textContent = errorPayload.detail || 'Erreur de génération de l’archive ZIP.';
+            setSystemOutput(errorPayload);
+            return;
+          }
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          const disposition = response.headers.get('Content-Disposition') || 'attachment; filename="batch-issue.zip"';
+          const match = disposition.match(/filename="([^"]+)"/);
+          const filename = match ? match[1] : 'batch-issue.zip';
+          const sessionId = response.headers.get('X-OBadgeNS-Session-Id') || '';
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          const createdCount = Number(response.headers.get('X-OBadgeNS-Created') || 0);
+          setSystemOutput({ status: 'batch_archive_downloaded', filename, created: createdCount, session_id: sessionId || null });
+          await loadDashboard(null);
+          batchIssueStatus.textContent = sessionId
+            ? `Archive ZIP générée et téléchargée : ${filename}. Badges créés : ${createdCount}. Session : ${sessionId}.`
+            : `Archive ZIP générée et téléchargée : ${filename}. Badges créés : ${createdCount}.`;
+          batchResultCard.classList.remove('d-none');
+          batchResultCard.innerHTML = `
+            <div class="h5 mb-1">Archive ZIP téléchargée</div>
+            <div class="text-muted">${escapeHtml(filename)} · ${createdCount} badge(s) créé(s). Le rapport CSV et les PNG baked sont inclus dans l’archive.</div>
+            ${sessionId ? `<div class="small mt-2"><span class="text-muted">Session d’émission :</span> <code>${escapeHtml(sessionId)}</code></div>` : ''}
+            ${sessionId ? `<div class="small text-muted">Contrôle technique : <code>GET /badge-constructor/batch-sessions/${escapeHtml(sessionId)}</code></div>` : ''}
+          `;
+        } catch (error) {
+          batchIssueStatus.textContent = `Erreur de génération : ${String(error)}`;
+          setSystemOutput({ error: String(error) });
+        } finally {
+          batchPreviewBtn.disabled = false;
+          batchGenerateBtn.disabled = !(state.batchPreview && Number(state.batchPreview.ready_rows || 0) > 0);
+        }
+      }
+
+      function refreshIssueTemplateOptions() {
+        if (!issueTemplate) return;
+        const currentValue = issueTemplate.value;
+        issueTemplate.innerHTML = '<option value="">Badge standard OBadgeNS</option>' + state.constructorTemplates.map((template) => (
+          `<option value="${escapeHtml(template.id)}">${escapeHtml(template.name)}</option>`
+        )).join('');
+        if (currentValue && state.constructorTemplates.some((template) => template.id === currentValue)) {
+          issueTemplate.value = currentValue;
+        }
+        renderIssueTemplateFields();
+      }
+
+      function selectedIssueTemplate() {
+        return state.constructorTemplates.find((template) => template.id === issueTemplate.value) || null;
+      }
+
+      function selectedIssueSchema(template) {
+        if (!template || !template.schema_id) return null;
+        return state.constructorSchemas.find((schema) => schema.id === template.schema_id) || null;
+      }
+
+      function renderIssueTemplateFields() {
+        if (!issueTemplateFields) return;
+        const template = selectedIssueTemplate();
+        const schema = selectedIssueSchema(template);
+        const fields = (schema && schema.fields) ? schema.fields : [];
+
+        if (!template) {
+          issueTemplateFields.classList.add('d-none');
+          issueTemplateFields.innerHTML = '';
+          issueTemplatePreviewWrap.classList.add('d-none');
+          issueTemplatePreview.removeAttribute('src');
+          return;
+        }
+
+        document.getElementById('issueMode').value = 'png';
+        issueTemplatePreviewWrap.classList.remove('d-none');
+        issueTemplatePreview.src = `/badge-constructor/templates/${encodeURIComponent(template.id)}/preview?ts=${Date.now()}`;
+        issueTemplateFields.classList.remove('d-none');
+        issueTemplateFields.innerHTML = `
+          <div class="fw-semibold mb-2">Données du modèle : ${escapeHtml(template.name)}</div>
+          ${fields.length ? fields.map((field) => `
+            <div class="mb-2">
+              <label class="form-label" for="issueField_${escapeHtml(field.id)}">${escapeHtml(field.label)}${field.required ? ' *' : ''}</label>
+              ${field.field_type === 'textarea'
+                ? `<textarea id="issueField_${escapeHtml(field.id)}" class="form-control issue-template-field" data-field-id="${escapeHtml(field.id)}" ${field.required ? 'required' : ''}>${escapeHtml(field.default_value || '')}</textarea>`
+                : `<input id="issueField_${escapeHtml(field.id)}" class="form-control issue-template-field" type="${field.field_type === 'email' ? 'email' : field.field_type === 'number' ? 'number' : field.field_type === 'date' ? 'date' : 'text'}" data-field-id="${escapeHtml(field.id)}" value="${escapeHtml(field.default_value || '')}" ${field.required ? 'required' : ''} />`}
+              ${field.description ? `<div class="form-text">${escapeHtml(field.description)}</div>` : ''}
+              ${field.id === 'certificate_number' ? '<div id="certificateNumberHelp" class="form-text">Chargement du prochain numéro…</div>' : ''}
+            </div>
+          `).join('') : '<div class="small text-muted">Ce modèle ne demande pas de champs supplémentaires. Le nom et l’email seront utilisés.</div>'}
+          <div class="small text-muted mt-2">Les champs seront enregistrés dans l’assertion et utilisés pour les textes dynamiques du modèle.</div>
+        `;
+        prepareCertificateNumberField(template.id);
+      }
+
+      async function fetchCertificateNumberStatus(templateId, value = '') {
+        const query = value ? `?value=${encodeURIComponent(value)}` : '';
+        const response = await fetch(`/badge-constructor/templates/${encodeURIComponent(templateId)}/certificate-number${query}`);
+        if (!response.ok) return null;
+        return response.json();
+      }
+
+      async function prepareCertificateNumberField(templateId) {
+        const input = issueTemplateFields.querySelector('[data-field-id="certificate_number"]');
+        const help = document.getElementById('certificateNumberHelp');
+        if (!input || !help || !templateId) return;
+
+        const status = await fetchCertificateNumberStatus(templateId);
+        if (!status) {
+          help.textContent = 'Le numéro peut être saisi manuellement. Il sera vérifié lors de l’émission.';
+          return;
+        }
+
+        if (!input.value.trim()) {
+          input.value = status.next_certificate_number || '';
+        }
+        help.textContent = `Numéro proposé automatiquement : ${status.next_certificate_number}. Vous pouvez le modifier manuellement.`;
+
+        input.addEventListener('input', () => {
+          window.clearTimeout(certificateNumberCheckTimer);
+          certificateNumberCheckTimer = window.setTimeout(async () => {
+            const currentValue = input.value.trim();
+            if (!currentValue) {
+              help.className = 'form-text text-muted';
+              help.textContent = `Vide : le prochain numéro disponible (${status.next_certificate_number}) sera utilisé automatiquement.`;
+              return;
+            }
+            const check = await fetchCertificateNumberStatus(templateId, currentValue);
+            if (check?.exists) {
+              help.className = 'form-text text-danger fw-semibold';
+              help.textContent = check.warning || 'Ce numéro existe déjà pour ce modèle.';
+            } else {
+              help.className = 'form-text text-success';
+              help.textContent = 'Numéro disponible pour ce modèle.';
+            }
+          }, 250);
+        });
+      }
+
+      function collectIssueTemplateValues() {
+        const values = {};
+        issueTemplateFields.querySelectorAll('.issue-template-field').forEach((input) => {
+          values[input.dataset.fieldId] = input.value;
+        });
+        return values;
+      }
+
+      function wait(ms) {
+        return new Promise((resolve) => window.setTimeout(resolve, ms));
+      }
+
+      async function fetchJsonWithRetry(url, options = {}, { retries = 2, delayMs = 350 } = {}) {
+        let lastError = null;
+        for (let attempt = 0; attempt <= retries; attempt += 1) {
+          try {
+            const response = await fetch(url, {
+              credentials: 'same-origin',
+              cache: 'no-store',
+              ...options,
+            });
+            const data = await response.json().catch(async () => ({ detail: await response.text() }));
+            return { response, data };
+          } catch (error) {
+            lastError = error;
+            if (attempt >= retries) break;
+            await wait(delayMs * (attempt + 1));
+          }
+        }
+        throw lastError || new Error('Network request failed');
+      }
+
+      async function requestLocalMockAnchoring(badgeId) {
+        const { response, data } = await fetchJsonWithRetry(`/api/badges/${encodeURIComponent(badgeId)}/anchor`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: 'mock', actor: 'admin-ui', process: true }),
+        });
+        if (!response.ok) {
+          const message = data.detail || data.error || 'Erreur lors de la demande d’ancrage local';
+          const error = new Error(message);
+          error.payload = data;
+          throw error;
+        }
+        return data;
+      }
+
+      async function requestRealEvmAnchoring(badgeId) {
+        const { response, data } = await fetchJsonWithRetry(`/api/badges/${encodeURIComponent(badgeId)}/anchor`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: 'evm', actor: 'admin-ui', process: true }),
+        });
+        if (!response.ok) {
+          const message = data.detail || data.error || 'Erreur lors de la demande d’ancrage blockchain EVM';
+          const error = new Error(message);
+          error.payload = data;
+          throw error;
+        }
+        return data;
+      }
+
+      async function requestLocalRevocation(badgeId, requestEvmRevocation = false) {
+        const { response, data } = await fetchJsonWithRetry(`/api/badges/${encodeURIComponent(badgeId)}/revoke`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            reason_category: 'admin_request',
+            actor: 'admin-ui',
+            request_evm_revocation: Boolean(requestEvmRevocation),
+            blockchain_provider: 'evm',
+          }),
+        });
+        if (!response.ok) {
+          const message = data.detail || data.error || 'Erreur lors de la révocation locale';
+          const error = new Error(message);
+          error.payload = data;
+          throw error;
+        }
+        return data;
+      }
+
+      async function requestEvmRevocation(badgeId) {
+        const { response, data } = await fetchJsonWithRetry(`/api/badges/${encodeURIComponent(badgeId)}/revoke/blockchain`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: 'evm', actor: 'admin-ui' }),
+        });
+        if (!response.ok) {
+          const message = data.detail || data.error || 'Erreur lors de la publication de la révocation EVM';
+          const error = new Error(message);
+          error.payload = data;
+          throw error;
+        }
+        return data;
+      }
+
+      async function maybeAnchorIssuedBadge(assertionId, issuePayload) {
+        const requestedProviders = [];
+        if (issueAnchorLocal?.checked) requestedProviders.push({ provider: 'mock', request: requestLocalMockAnchoring });
+        if (issueAnchorEvm?.checked) requestedProviders.push({ provider: 'evm', request: requestRealEvmAnchoring });
+        if (!requestedProviders.length || !assertionId) {
+          return { output: issuePayload, anchored: false };
+        }
+
+        await wait(250);
+        const results = [];
+        for (const item of requestedProviders) {
+          const label = item.provider === 'evm' ? 'blockchain EVM' : 'local mock';
+          issueStatus.textContent = currentLang === 'fr'
+            ? `Badge émis. Demande d’ancrage ${label}…`
+            : currentLang === 'en'
+              ? `Badge issued. Requesting ${label} anchoring…`
+              : `Badge выпущен. Запрос ${label}-анкеринга…`;
+          try {
+            const anchoring = await item.request(assertionId);
+            results.push({ provider: item.provider, anchoring });
+          } catch (error) {
+            results.push({
+              provider: item.provider,
+              error: error.payload || { detail: String(error.message || error) },
+            });
+          }
+        }
+
+        const successCount = results.filter((item) => item.anchoring?.transaction?.status === 'anchored').length;
+        const errorCount = results.length - successCount;
+        issueStatus.textContent = errorCount
+          ? (currentLang === 'fr'
+              ? `Badge émis. Ancrages confirmés : ${successCount}, échecs : ${errorCount}.`
+              : currentLang === 'en'
+                ? `Badge issued. Confirmed anchorings: ${successCount}, failures: ${errorCount}.`
+                : `Badge выпущен. Подтверждено анкерингов: ${successCount}, ошибок: ${errorCount}.`)
+          : (currentLang === 'fr'
+              ? 'Badge émis et ancrages demandés confirmés.'
+              : currentLang === 'en'
+                ? 'Badge issued and requested anchorings confirmed.'
+                : 'Badge выпущен, запрошенные анкеринги подтверждены.');
+        return {
+          output: { issue: issuePayload, anchoring_results: results },
+          anchored: successCount > 0,
+          error: errorCount > 0,
+        };
+      }
+
+      schemaForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const fieldLabel = document.getElementById('schemaFieldLabel').value.trim();
+        const fields = [];
+        if (document.getElementById('schemaDefaultFields').checked) {
+          fields.push(
+            { id: 'course_name', label: 'Nom du cours', field_type: 'text', required: true, position: 1 },
+            { id: 'certificate_number', label: 'Numéro de certificat', field_type: 'text', required: false, position: 2 },
+            { id: 'issue_date', label: 'Date d’émission', field_type: 'date', required: false, position: 3 }
+          );
+        }
+        if (fieldLabel) {
+          fields.push({
+            label: fieldLabel,
+            field_type: document.getElementById('schemaFieldType').value,
+            required: true,
+            position: fields.length + 1,
+          });
+        }
+        const response = await fetch('/badge-constructor/schemas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('schemaName').value,
+            description: document.getElementById('schemaDescription').value,
+            fields,
+          }),
+        });
+        const data = await response.json();
+        constructorStatus.textContent = data.message || 'Schéma enregistré.';
+        setSystemOutput(data);
+        schemaForm.reset();
+        await loadConstructor();
+      });
+
+      templateForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const editingTemplateId = state.editingTemplateId;
+        let draftPayload = null;
+        try {
+          draftPayload = await buildTemplateDraftPayload();
+        } catch (error) {
+          constructorStatus.textContent = String(error.message || error);
+          return;
+        }
+        const validationError = validateTemplateDraftPayload(draftPayload);
+        if (validationError) {
+          constructorStatus.textContent = validationError;
+          setSystemOutput({ error: validationError });
+          return;
+        }
+        if (state.templateLastPreviewSignature !== templateDraftSignature(draftPayload)) {
+          const error = 'Prévisualisez le brouillon après vos dernières modifications avant d’enregistrer le modèle.';
+          constructorStatus.textContent = error;
+          setSystemOutput({ error });
+          return;
+        }
+        const response = await fetch(
+          editingTemplateId ? `/badge-constructor/templates/${encodeURIComponent(editingTemplateId)}` : '/badge-constructor/templates',
+          {
+          method: editingTemplateId ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: editingTemplateId || undefined,
+             ...draftPayload,
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          constructorStatus.textContent = editingTemplateId ? 'Erreur lors de la mise à jour du modèle.' : 'Erreur lors de la création du modèle.';
+          setSystemOutput(data);
+          return;
+        }
+        constructorStatus.textContent = data.message || 'Modèle enregistré.';
+        setSystemOutput(data);
+        resetTemplateForm();
+        await loadConstructor();
+        const savedTemplateId = editingTemplateId || data.id;
+        if (savedTemplateId) {
+          showConstructorPreview(savedTemplateId);
+          showTemplatePostSaveActions(savedTemplateId);
+        }
+      });
+
+      constructorRefreshBtn.addEventListener('click', () => loadConstructor().catch((error) => setSystemOutput({ error: 'Erreur constructeur', details: String(error) })));
+      templateSaveEditTopBtn.addEventListener('click', () => {
+        if (typeof templateForm.requestSubmit === 'function') {
+          templateForm.requestSubmit();
+        } else {
+          templateSubmitBtn.click();
+        }
+      });
+      templateTestIssueBtn.addEventListener('click', () => selectTemplateForIssue(templatePostSaveActions.dataset.templateId));
+      templateTestBatchBtn.addEventListener('click', () => selectTemplateForBatch(templatePostSaveActions.dataset.templateId));
+      templateCancelEditBtn.addEventListener('click', () => {
+        resetTemplateForm();
+        constructorStatus.textContent = 'Modification annulée. Vous pouvez créer un nouveau modèle.';
+      });
+      templateBackgroundImage.addEventListener('change', () => {
+        state.templateBackgroundReset = false;
+        const file = templateBackgroundImage.files && templateBackgroundImage.files[0];
+        templateBackgroundHelp.textContent = file
+          ? `Fond sélectionné : ${file.name}. Cliquez sur “Prévisualiser le brouillon” pour le voir.`
+          : 'Optionnel. Si aucun PNG n’est choisi, le fond standard OBadgeNS sera utilisé.';
+        invalidateTemplatePreview('Fond modifié. Relancez l’aperçu avant d’enregistrer.');
+      });
+      templateBackgroundResetBtn.addEventListener('click', () => {
+        state.templateBackgroundReset = true;
+        templateBackgroundImage.value = '';
+        templateBackgroundHelp.textContent = 'Le fond personnalisé sera supprimé lors de l’enregistrement. Le fond standard OBadgeNS sera utilisé.';
+        invalidateTemplatePreview('Fond standard sélectionné. Relancez l’aperçu avant d’enregistrer.');
+      });
+      templateCancelOverlayEditBtn.addEventListener('click', () => {
+        resetOverlayEditor();
+        constructorStatus.textContent = 'Modification du texte annulée.';
+      });
+      document.getElementById('templatePositionPreset').addEventListener('change', applyTemplatePositionPreset);
+      ['templateName', 'templateSchema', 'templateText', 'templateTextX', 'templateTextY', 'templateTextSize', 'templateTextColor'].forEach((fieldId) => {
+        document.getElementById(fieldId)?.addEventListener('input', () => invalidateTemplatePreview('Configuration modifiée. Relancez l’aperçu avant d’enregistrer.'));
+        document.getElementById(fieldId)?.addEventListener('change', () => invalidateTemplatePreview('Configuration modifiée. Relancez l’aperçu avant d’enregistrer.'));
+      });
+      document.getElementById('templateQrPlacement').addEventListener('change', () => {
+        if (document.getElementById('templateQrPlacement').value !== 'custom') {
+          state.qrOffsetX = 0;
+          state.qrOffsetY = 0;
+        }
+        renderConstructorOverlayHandles();
+        invalidateTemplatePreview('Position du QR modifiée. Relancez l’aperçu avant d’enregistrer.');
+      });
+      document.getElementById('templateQrSize').addEventListener('input', () => {
+        renderConstructorOverlayHandles();
+        invalidateTemplatePreview('Taille du QR modifiée. Relancez l’aperçu avant d’enregistrer.');
+      });
+      constructorZoomSelect.addEventListener('change', applyConstructorZoom);
+      window.addEventListener('resize', () => {
+        if (constructorZoomSelect.value === 'fit') applyConstructorZoom();
+      });
+      document.querySelectorAll('.constructor-nudge-btn').forEach((button) => {
+        button.addEventListener('click', (event) => {
+          const step = event.shiftKey ? 10 : 1;
+          nudgeActiveConstructorOverlay(Number(button.dataset.dx || 0), Number(button.dataset.dy || 0), step);
+        });
+      });
+      document.getElementById('constructorNudgeCenterBtn').addEventListener('click', () => {
+        const index = activeOverlayIndex();
+        if (index === null || !state.templateOverlayDrafts[index]) return;
+        startEditTemplateOverlay(index);
+        updateConstructorPrecisionStatus();
+      });
+      templateDraftPreviewBtn.addEventListener('click', () => previewTemplateDraft().catch((error) => setSystemOutput({ error: 'Erreur preview brouillon', details: String(error) })));
+      templateAddOverlayBtn.addEventListener('click', () => {
+        const overlay = buildCurrentOverlay();
+        if (!overlay) {
+          constructorStatus.textContent = 'Ajoutez un texte fixe ou choisissez une source dynamique.';
+          return;
+        }
+        if (state.editingOverlayIndex !== null) {
+          state.templateOverlayDrafts[state.editingOverlayIndex] = overlay;
+          resetOverlayEditor();
+          constructorStatus.textContent = 'Texte mis à jour dans le modèle en préparation.';
+        } else {
+          state.templateOverlayDrafts.push(overlay);
+          constructorStatus.textContent = 'Texte ajouté au modèle en préparation.';
+        }
+        invalidateTemplatePreview('Texte modifié. Relancez l’aperçu avant d’enregistrer.');
+        renderTemplateOverlayDrafts();
+      });
+      document.getElementById('templateTextSource').addEventListener('change', () => {
+        const isStatic = document.getElementById('templateTextSource').value === 'static';
+        document.getElementById('templateText').disabled = !isStatic;
+        document.getElementById('templateText').placeholder = isStatic ? 'Ex. OBadgeNS' : 'Valeur remplie lors de l’émission';
+        invalidateTemplatePreview('Source du texte modifiée. Relancez l’aperçu avant d’enregistrer.');
+      });
+      issueTemplate.addEventListener('change', renderIssueTemplateFields);
+      batchPreviewBtn.addEventListener('click', () => previewBatchIssue());
+      batchIssueForm.addEventListener('submit', commitBatchIssue);
+      batchTemplate.addEventListener('change', () => {
+        renderBatchTemplateRequirements();
+        state.batchPreview = null;
+        batchGenerateBtn.disabled = true;
+        batchResultCard.classList.add('d-none');
+        batchIssueStatus.textContent = 'Modèle sélectionné. Importez le CSV puis lancez la prévisualisation.';
+      });
+      batchCsvFile.addEventListener('change', () => {
+        state.batchPreview = null;
+        batchGenerateBtn.disabled = true;
+        batchResultCard.classList.add('d-none');
+        batchSummaryCard.classList.add('d-none');
+        batchRowsCount.textContent = 'Aucune prévisualisation';
+        batchRowsTbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Lancez la prévisualisation pour analyser le CSV sélectionné.</td></tr>';
+        batchIssueStatus.textContent = batchCsvFile.files?.[0] ? `Fichier sélectionné : ${batchCsvFile.files[0].name}. Lancez la prévisualisation.` : 'Choisissez un fichier CSV ou Excel (.xlsx).';
+      });
+
+      issuePanelForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        issueStatus.textContent = currentLang === 'fr' ? 'Émission du badge…' : currentLang === 'en' ? 'Issuing badge…' : 'Выпуск badge…';
+        issueResultCard.classList.add('d-none');
+        issueResultCard.innerHTML = '';
+
+        const mode = document.getElementById('issueMode').value;
+        const name = document.getElementById('issueName').value;
+        const email = document.getElementById('issueEmail').value;
+        const file = document.getElementById('issueBadgeImage').files[0];
+        const templateId = issueTemplate.value;
+        const selectedTemplateName = selectedIssueTemplate()?.name || null;
+
+        const formData = new FormData();
+        formData.append('name', name);
+        formData.append('email', email);
+        if (file) formData.append('badge_image', file);
+
+        if (templateId && mode !== 'png') {
+          issueStatus.textContent = 'Les modèles sont disponibles pour le PNG baked. Sélectionnez le mode PNG baked.';
+          return;
+        }
+
+        if (mode === 'json') {
+          const response = await fetch('/issue', { method: 'POST', body: formData });
+          const data = await response.json();
+          const assertionId = data.badge?.assertion_id;
+          issueStatus.textContent = currentLang === 'fr' ? 'Assertion JSON émise.' : currentLang === 'en' ? 'JSON assertion issued.' : 'JSON assertion выпущен.';
+          const anchoringResult = await maybeAnchorIssuedBadge(assertionId, data);
+          setSystemOutput(anchoringResult.output);
+          renderIssueResultCard({
+            name,
+            email,
+            mode: 'json',
+            assertionId,
+            templateName: 'Assertion JSON',
+            anchoringResult,
+          });
+          issuePanelForm.reset();
+          await loadDashboard(assertionId || null);
+        } else {
+          const fieldValues = collectIssueTemplateValues();
+          const response = templateId
+            ? await fetch(`/badge-constructor/templates/${encodeURIComponent(templateId)}/issue-baked`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, field_values: fieldValues }),
+              })
+            : await fetch('/issue-baked', { method: 'POST', body: formData });
+          if (!response.ok) {
+            const errorPayload = await response.json().catch(async () => ({ detail: await response.text() }));
+            issueStatus.textContent = response.status === 409
+              ? `Attention : ${errorPayload.detail || 'ce numéro de certificat existe déjà.'}`
+              : currentLang === 'fr' ? 'Erreur lors de l’émission du PNG.' : currentLang === 'en' ? 'PNG issuing error.' : 'Erreur выпуска PNG.';
+            setSystemOutput(errorPayload);
+            return;
+          }
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          const disposition = response.headers.get('Content-Disposition') || 'attachment; filename="badge.png"';
+          const match = disposition.match(/filename="([^"]+)"/);
+          const downloadFilename = match ? match[1] : 'badge.png';
+          const assertionId = response.headers.get('X-OBadgeNS-Assertion-Id');
+          const certificateNumber = response.headers.get('X-OBadgeNS-Certificate-Number');
+          issueStatus.textContent = certificateNumber
+            ? `PNG baked émis et téléchargé. Numéro de certificat : ${certificateNumber}.`
+            : currentLang === 'fr' ? 'PNG baked émis et téléchargé.' : currentLang === 'en' ? 'Baked PNG issued and downloaded.' : 'PNG baked выпущен и скачан.';
+          const issuePayload = { status: 'baked', filename: downloadFilename, assertion_id: assertionId, certificate_number: certificateNumber };
+          const anchoringResult = await maybeAnchorIssuedBadge(assertionId, issuePayload);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = downloadFilename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          setSystemOutput(anchoringResult.output);
+          renderIssueResultCard({
+            name,
+            email,
+            mode: 'png',
+            assertionId,
+            filename: a.download,
+            certificateNumber,
+            templateName: selectedTemplateName,
+            anchoringResult,
+          });
+          issuePanelForm.reset();
+          await loadDashboard(assertionId || null);
+        }
+      });
+
+      verifyIdBtn.addEventListener('click', async () => {
+        const badgeId = verifyBadgeId.value.trim();
+        if (!badgeId) return renderVerificationResult({ valid: false, error: 'Saisissez un identifiant de badge avant de lancer la vérification.', assertion: null }, 'ID');
+        try {
+          const response = await fetch(`/verify?badge_id=${encodeURIComponent(badgeId)}`);
+          const data = await response.json();
+          renderVerificationResult(data, 'ID');
+        } catch (error) {
+          renderVerificationResult({ valid: false, error: String(error), assertion: null }, 'ID');
+        }
+        switchView('verifyView');
+      });
+
+      verifyUrlBtn.addEventListener('click', async () => {
+        const url = verifyAssertionUrl.value.trim();
+        if (!url) return renderVerificationResult({ valid: false, error: 'Collez l’URL d’une assertion hébergée.', assertion: null }, 'URL');
+        const formData = new FormData();
+        formData.append('assertion_url', url);
+        try {
+          const response = await fetch('/verify-online', { method: 'POST', body: formData });
+          const data = await response.json();
+          renderVerificationResult(data, 'URL');
+        } catch (error) {
+          renderVerificationResult({ valid: false, error: String(error), assertion: null }, 'URL');
+        }
+        switchView('verifyView');
+      });
+
+      verifyPngFile.addEventListener('change', async () => {
+        const file = verifyPngFile.files[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append('badge', file);
+        try {
+          const response = await fetch('/verify-baked', { method: 'POST', body: formData });
+          const data = await response.json();
+          renderVerificationResult(data, 'PNG');
+        } catch (error) {
+          renderVerificationResult({ valid: false, error: String(error), assertion: null }, 'PNG');
+        }
+        verifyPngFile.value = '';
+        switchView('verifyView');
+      });
+
+      inspectPngBtn.addEventListener('click', async () => {
+        const badgeId = inspectPngBtn.dataset.id;
+        if (!badgeId) return;
+        const response = await fetch(`/api/badges/${encodeURIComponent(badgeId)}/inspect`);
+        const data = await response.json();
+        inspectionOutput.textContent = JSON.stringify(data, null, 2);
+        switchView('inspectorView');
+      });
+
+      anchorLocalBtn.addEventListener('click', async () => {
+        const badgeId = anchorLocalBtn.dataset.id;
+        if (!badgeId) return;
+
+        anchorLocalBtn.disabled = true;
+        const previousText = anchorLocalBtn.textContent;
+        anchorLocalBtn.textContent = 'Ancrage local…';
+
+        try {
+          const data = await requestLocalMockAnchoring(badgeId);
+          setSystemOutput(data);
+          await loadDashboard(badgeId);
+          switchView('inspectorView');
+        } catch (error) {
+          setSystemOutput({ error: 'Erreur lors de la demande d’ancrage local', details: String(error) });
+          switchView('systemView');
+        } finally {
+          anchorLocalBtn.textContent = previousText || t('anchorLocalBtn');
+          anchorLocalBtn.disabled = false;
+        }
+      });
+
+      anchorEvmBtn.addEventListener('click', async () => {
+        const badgeId = anchorEvmBtn.dataset.id;
+        if (!badgeId) return;
+
+        anchorEvmBtn.disabled = true;
+        const previousText = anchorEvmBtn.textContent;
+        anchorEvmBtn.textContent = currentLang === 'fr'
+          ? 'Ancrage blockchain…'
+          : currentLang === 'en'
+            ? 'Blockchain anchoring…'
+            : 'Blockchain-анкеринг…';
+
+        try {
+          const data = await requestRealEvmAnchoring(badgeId);
+          setSystemOutput(data);
+          await loadDashboard(badgeId);
+          switchView('inspectorView');
+        } catch (error) {
+          setSystemOutput({ error: 'Erreur lors de la demande d’ancrage blockchain EVM', details: String(error), payload: error.payload || null });
+          switchView('systemView');
+        } finally {
+          anchorEvmBtn.textContent = previousText || t('anchorEvmBtn');
+          anchorEvmBtn.disabled = false;
+        }
+      });
+
+      revokeLocalBtn.addEventListener('click', async () => {
+        const badgeId = revokeLocalBtn.dataset.id;
+        if (!badgeId) return;
+        const withEvm = Boolean(revokeAlsoEvm?.checked);
+        const confirmText = withEvm
+          ? 'Révoquer localement ce badge et publier aussi la révocation EVM ? Action blockchain publique et irréversible.'
+          : 'Révoquer localement ce badge ?';
+        if (!window.confirm(confirmText)) return;
+
+        revokeLocalBtn.disabled = true;
+        const previousText = revokeLocalBtn.textContent;
+        revokeLocalBtn.textContent = withEvm ? 'Révocation locale + EVM…' : 'Révocation locale…';
+
+        try {
+          const data = await requestLocalRevocation(badgeId, withEvm);
+          setSystemOutput(data);
+          await loadDashboard(badgeId);
+          switchView('inspectorView');
+        } catch (error) {
+          setSystemOutput({ error: 'Erreur lors de la révocation du badge', details: String(error), payload: error.payload || null });
+          switchView('systemView');
+        } finally {
+          revokeLocalBtn.textContent = previousText || t('revokeLocalBtn');
+          revokeLocalBtn.disabled = false;
+        }
+      });
+
+      revokeEvmBtn.addEventListener('click', async () => {
+        const badgeId = revokeEvmBtn.dataset.id;
+        if (!badgeId) return;
+        if (!window.confirm('Publier la révocation EVM pour ce badge déjà révoqué localement ? Action publique et irréversible.')) return;
+
+        revokeEvmBtn.disabled = true;
+        const previousText = revokeEvmBtn.textContent;
+        revokeEvmBtn.textContent = 'Publication révocation EVM…';
+
+        try {
+          const data = await requestEvmRevocation(badgeId);
+          setSystemOutput(data);
+          await loadDashboard(badgeId);
+          switchView('inspectorView');
+        } catch (error) {
+          setSystemOutput({ error: 'Erreur lors de la publication de la révocation EVM', details: String(error), payload: error.payload || null });
+          switchView('systemView');
+        } finally {
+          revokeEvmBtn.textContent = previousText || t('revokeEvmBtn');
+          revokeEvmBtn.disabled = false;
+        }
+      });
+
+      saveEditBtn.addEventListener('click', async () => {
+        const badgeId = saveEditBtn.dataset.id;
+        if (!badgeId) return;
+        let parsed;
+        try {
+          parsed = JSON.parse(assertionEditor.value);
+        } catch (error) {
+          setSystemOutput({ error: currentLang === 'fr' ? 'JSON d’assertion invalide' : currentLang === 'en' ? 'Invalid assertion JSON' : 'Некорректный assertion JSON', details: String(error) });
+          return;
+        }
+
+        const response = await fetch(`/api/badges/${encodeURIComponent(badgeId)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ assertion: parsed }),
+        });
+
+        const data = await response.json();
+        setSystemOutput(data);
+        await loadDashboard(badgeId);
+        switchView('systemView');
+      });
+
+      deleteBtn.addEventListener('click', async () => {
+        const badgeId = deleteBtn.dataset.id;
+        if (!badgeId) return;
+        const confirmText = currentLang === 'fr' ? `Supprimer le badge ${badgeId} ?` : currentLang === 'en' ? `Delete badge ${badgeId}?` : `Удалить badge ${badgeId}?`;
+        if (!window.confirm(confirmText)) return;
+        const response = await fetch(`/api/badges/${encodeURIComponent(badgeId)}`, { method: 'DELETE' });
+        const data = await response.json();
+        setSystemOutput(data);
+        state.selectedId = null;
+        currentBadgeStatus.textContent = 'Не выбран';
+        emptyInspector.classList.remove('d-none');
+        inspector.classList.add('d-none');
+        await loadDashboard();
+        switchView('registryView');
+      });
+
+      let searchDebounceTimer = null;
+      searchInput.addEventListener('input', () => {
+        window.clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = window.setTimeout(() => {
+          applyFilter().catch((error) => setSystemOutput({ error: 'Search failed', details: String(error) }));
+        }, 220);
+      });
+      filterJson.addEventListener('change', applyFilter);
+      filterPng.addEventListener('change', applyFilter);
+      filterHosted.addEventListener('change', applyFilter);
+      refreshBtn.addEventListener('click', () => loadDashboard(state.selectedId));
+      menuButtons.forEach((button) => button.addEventListener('click', () => {
+        switchView(button.dataset.view);
+        if (button.dataset.view === 'constructorView') {
+          loadConstructor().catch((error) => setSystemOutput({ error: 'Erreur constructeur', details: String(error) }));
+        }
+      }));
+      languageSelect.addEventListener('change', () => {
+        currentLang = languageSelect.value;
+        applyTranslations();
+      });
+
+      loadDashboard().catch((error) => {
+        setSystemOutput({ error: 'Init failed', details: String(error) });
+      });
+      loadConstructor().catch(() => {});
+      applyTranslations();
+    </script>
+  </body>
+</html>

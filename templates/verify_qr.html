@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OBadgeNS Vérification QR</title>
+    <style>
+      :root {
+        --ok: #16a34a;
+        --ok-bg: #dcfce7;
+        --warn: #f59e0b;
+        --warn-bg: #fef3c7;
+        --bad: #dc2626;
+        --bad-bg: #fee2e2;
+        --text: #0f172a;
+        --muted: #64748b;
+        --card: #ffffff;
+        --bg: #f8fafc;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .page {
+        min-height: 100vh;
+        padding: 18px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 520px;
+        background: var(--card);
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
+      }
+
+      .hero {
+        padding: 24px 20px 18px;
+        color: white;
+      }
+
+      .hero.ok { background: linear-gradient(135deg, #22c55e, #15803d); }
+      .hero.warn { background: linear-gradient(135deg, #f59e0b, #d97706); }
+      .hero.bad { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+
+      .brand {
+        font-size: 0.78rem;
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 10px;
+      }
+
+      .status-icon {
+        width: 68px;
+        height: 68px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        background: rgba(255,255,255,0.18);
+        margin-bottom: 14px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.85rem;
+        line-height: 1.1;
+      }
+
+      .subtitle {
+        margin: 0;
+        font-size: 1rem;
+        opacity: 0.94;
+      }
+
+      .content {
+        padding: 18px;
+      }
+
+      .fact {
+        padding: 14px 0;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      .fact:last-child { border-bottom: 0; }
+
+      .label {
+        font-size: 0.78rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 4px;
+      }
+
+      .value {
+        font-size: 1.02rem;
+        font-weight: 700;
+        word-break: break-word;
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.88rem;
+      }
+
+      .chips {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+      }
+
+      .chip {
+        padding: 10px 12px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.9rem;
+      }
+
+      .chip.ok { background: var(--ok-bg); color: #166534; }
+      .chip.warn { background: var(--warn-bg); color: #92400e; }
+      .chip.bad { background: var(--bad-bg); color: #991b1b; }
+
+      .actions {
+        padding: 0 18px 18px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .technical-details {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #e2e8f0;
+      }
+
+      .technical-details summary {
+        cursor: pointer;
+        color: var(--muted);
+        font-weight: 700;
+      }
+
+      .btn {
+        display: block;
+        text-align: center;
+        text-decoration: none;
+        padding: 14px 16px;
+        border-radius: 14px;
+        font-weight: 700;
+      }
+
+      .btn-primary { background: #0f172a; color: white; }
+      .btn-secondary { background: #e2e8f0; color: #0f172a; }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="card">
+        <header class="hero {{ hero_tone }}">
+          <div class="brand">OBadgeNS · Vérification mobile</div>
+          <div class="status-icon">{{ status_icon }}</div>
+          <h1>{{ status_title }}</h1>
+          <p class="subtitle">{{ status_message }}</p>
+        </header>
+
+        <div class="content">
+          {% if not_found %}
+          <div class="fact">
+            <div class="label">Identifiant du badge</div>
+            <div class="value mono">{{ assertion_id }}</div>
+          </div>
+          {% else %}
+          <div class="fact">
+            <div class="label">Titulaire du badge</div>
+            <div class="value">{{ badge.recipient_name }}</div>
+          </div>
+
+          <div class="fact">
+            <div class="label">Email du titulaire</div>
+            <div class="value mono">{{ badge.recipient_email }}</div>
+            <div class="label" style="margin-top: 6px; text-transform: none; letter-spacing: 0;">
+              Affichage limité : l’adresse complète n’est pas exposée sur la page publique.
+            </div>
+          </div>
+
+          <div class="fact">
+            <div class="label">Badge</div>
+            <div class="value">{{ badge.badge_name }}</div>
+          </div>
+
+          <div class="fact">
+            <div class="label">Émetteur</div>
+            <div class="value">{{ badge.issuer_label }}</div>
+          </div>
+
+          <div class="fact">
+            <div class="label">Date de délivrance</div>
+            <div class="value">{{ badge.issued_on_display or 'Non disponible' }}</div>
+          </div>
+
+          <div class="chips">
+            <div class="chip {{ 'ok' if badge.is_valid else 'bad' }}">
+              {{ 'Vérification réussie' if badge.is_valid else 'Vérification échouée' }}
+            </div>
+            <div class="chip {{ 'ok' if badge.is_obns else 'warn' }}">
+              {{ 'Émis par OBadgeNS' if badge.is_obns else 'Émetteur externe' }}
+            </div>
+            <div class="chip {{ 'ok' if badge.recipient.hashed else 'warn' }}">
+              {{ 'Identité protégée' if badge.recipient.hashed else 'Identité à contrôler' }}
+            </div>
+            <div class="chip {{ 'ok' if badge.compliance.valid else 'warn' }}">
+              {{ 'Contrôles OB OK' if badge.compliance.valid else 'Contrôles OB à lire' }}
+            </div>
+            <div class="chip {{ 'bad' if badge.credential_status.revoked else 'ok' }}">
+              Statut : {{ badge.credential_status.public_label }}
+            </div>
+            <div class="chip {{ 'bad' if badge.credential_status.revoked else ('ok' if badge.anchoring.status == 'anchored' else 'warn') }}">
+              {{ 'Révoqué · ancrage historique' if badge.credential_status.revoked else 'Ancrage : ' ~ badge.anchoring.status }}
+            </div>
+            <div class="chip {{ 'ok' if badge.proof.status == 'matches' else 'warn' }}">
+              {{ badge.proof.label }}
+            </div>
+          </div>
+
+          <div class="fact">
+            <div class="label">Statut credential</div>
+            <div class="value">{{ badge.credential_status.label }}</div>
+            <div class="label" style="margin-top: 6px; text-transform: none; letter-spacing: 0;">
+              {{ badge.credential_status.message }}
+            </div>
+          </div>
+
+          <div class="fact">
+            <div class="label">Ancrage local</div>
+            <div class="value">{{ badge.anchoring.mock.label }}</div>
+            <div class="label" style="margin-top: 6px; text-transform: none; letter-spacing: 0;">
+              Provider mock local.{% if badge.anchoring.mock.tx_hash %} Référence : {{ badge.anchoring.mock.tx_hash }}.{% endif %}
+            </div>
+          </div>
+
+          <div class="fact">
+            <div class="label">Ancrage blockchain EVM</div>
+            <div class="value">{{ badge.anchoring.evm.label }}</div>
+            <div class="label" style="margin-top: 6px; text-transform: none; letter-spacing: 0;">
+              Provider EVM réel, optionnel et hash-only.{% if badge.credential_status.revoked %} Credential révoqué : l'ancrage prouve l'historique du hash, pas sa validité actuelle.{% endif %}{% if badge.anchoring.evm.tx_hash %} Transaction : {{ badge.anchoring.evm.tx_hash }}.{% endif %}
+            </div>
+            {% if badge.anchoring.evm.explorer_tx_url %}
+            <div class="label" style="margin-top: 6px; text-transform: none; letter-spacing: 0;">
+              <a href="{{ badge.anchoring.evm.explorer_tx_url }}" target="_blank" rel="noopener noreferrer">Ouvrir la transaction dans l'explorer blockchain</a>
+            </div>
+            {% endif %}
+          </div>
+
+
+          <div class="fact">
+            <div class="label">Révocation blockchain EVM</div>
+            <div class="value">{{ badge.blockchain_revocation.label }}</div>
+            <div class="label" style="margin-top: 6px; text-transform: none; letter-spacing: 0;">
+              {% if badge.credential_status.revoked and badge.blockchain_revocation.revoked %}
+              Badge révoqué localement. Révocation blockchain confirmée.
+              {% elif badge.credential_status.revoked %}
+              Badge révoqué localement. Révocation blockchain non publiée ou non confirmée.
+              {% elif badge.blockchain_revocation.revoked %}
+              Alerte : révocation blockchain détectée mais révocation locale absente.
+              {% else %}
+              Aucune révocation blockchain confirmée.
+              {% endif %}
+            </div>
+            {% if badge.blockchain_revocation.explorer_tx_url %}
+            <div class="label" style="margin-top: 6px; text-transform: none; letter-spacing: 0;">
+              <a href="{{ badge.blockchain_revocation.explorer_tx_url }}" target="_blank" rel="noopener noreferrer">Ouvrir la transaction de révocation</a>
+            </div>
+            {% endif %}
+          </div>
+          {% if badge.anchoring.blockchain_verification.status != 'not_applicable' %}
+          <div class="fact">
+            <div class="label">Vérification blockchain publique</div>
+            <div class="value">{{ badge.anchoring.blockchain_verification.label }}</div>
+            <div class="label" style="margin-top: 6px; text-transform: none; letter-spacing: 0;">
+              {{ badge.anchoring.blockchain_verification.message }}
+            </div>
+          </div>
+          {% endif %}
+
+          {% if badge.blockchain_fallback and badge.blockchain_fallback.available %}
+          <div class="fact">
+            <div class="label">Secours blockchain autonome</div>
+            <div class="value">Vérification indépendante disponible</div>
+            <div class="label" style="margin-top: 6px; text-transform: none; letter-spacing: 0;">
+              {{ badge.blockchain_fallback.message }}
+            </div>
+            <div class="label" style="margin-top: 6px; text-transform: none; letter-spacing: 0;">
+              <a href="{{ badge.blockchain_fallback.url }}" target="_blank" rel="noopener noreferrer">Ouvrir le vérificateur blockchain indépendant</a>
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="fact">
+            <div class="label">Preuve locale OBadgeNS</div>
+            <div class="value">{{ badge.proof.label }}</div>
+            <div class="label" style="margin-top: 6px; text-transform: none; letter-spacing: 0;">
+              {{ badge.proof.message }} Ancrage blockchain : {{ badge.proof.anchoring_status }}.
+            </div>
+          </div>
+
+          {% if badge.compliance.messages %}
+          <div class="fact">
+            <div class="label">Rapport Open Badges</div>
+            {% for message in badge.compliance.messages[:3] %}
+            <div class="value" style="font-size: 0.92rem; font-weight: 600; margin-top: 6px;">{{ message }}</div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <details class="technical-details">
+            <summary>Informations techniques</summary>
+            <div class="fact">
+              <div class="label">Modèle de confiance</div>
+              <div class="value">Vérification publique HostedBadge via l’instance OBadgeNS. L’assertion et les endpoints publics confirment l’existence du badge sans publier l’email en clair.</div>
+            </div>
+            <div class="fact">
+              <div class="label">Identifiant public de vérification</div>
+              <div class="value mono">{{ assertion_id }}</div>
+            </div>
+            <div class="fact">
+              <div class="label">Empreinte Open Badges du titulaire</div>
+              <div class="value mono">{{ badge.recipient.identity or 'Non disponible' }}</div>
+            </div>
+            <div class="fact">
+              <div class="label">Type de vérification</div>
+              <div class="value mono">{{ badge.verification.type or 'HostedBadge attendu' }}</div>
+            </div>
+            {% if badge.proof.credential_hash %}
+            <div class="fact">
+              <div class="label">Hash credential OBadgeNS</div>
+              <div class="value mono">{{ badge.proof.credential_hash }}</div>
+            </div>
+            {% endif %}
+            <div class="fact">
+              <div class="label">Vérification blockchain publique</div>
+              <div class="value mono">{{ badge.anchoring.blockchain_verification.status }}</div>
+            </div>
+          </details>
+          {% endif %}
+        </div>
+
+        <div class="actions">
+          {% if badge and badge.full_verification_url %}
+          <a class="btn btn-secondary" href="{{ badge.full_verification_url }}">Ouvrir la page de vérification complète</a>
+          {% endif %}
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

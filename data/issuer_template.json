@@ -1,0 +1,20 @@
+{
+  "@context": "https://w3id.org/openbadges/v2",
+  "@language": "fr-FR",
+  "id": "${BASE_URL}/issuers/main",
+  "type": "Issuer",
+  "name": "OBadgeNS",
+  "url": "${BASE_URL}",
+  "email": "contact@obadgens.example",
+  "description": "Profil de l'émetteur OBadgeNS pour l'émission de badges Open Badges 2.0.",
+  "image": "${BASE_URL}/assets/obns-badge.png",
+  "verification": {
+    "type": "VerificationObject",
+    "allowedOrigins": [
+      "obadgens.example"
+    ],
+    "startsWith": [
+      "${BASE_URL}/assertions/"
+    ]
+  }
+}
