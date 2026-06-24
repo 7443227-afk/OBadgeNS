@@ -32,6 +32,9 @@ from app.qr import credential_hash_to_bytes32_hex, make_blockchain_verification_
 from app.routes.auth import router as auth_router
 from app.routes.badge_constructor import router as badge_constructor_router
 from app.routes.issue import router as issue_router
+from app.routes.verify_pages import create_verify_pages_router
+from app.services.verification_view_service import format_display_date as _format_display_date
+from app.services.verification_view_service import mask_email as _mask_email
 
 
 @asynccontextmanager
@@ -76,135 +79,6 @@ app.add_middleware(
 async def index(request: Request):
     """Affiche la nouvelle console d'administration OBadgeNS."""
     return templates.TemplateResponse("index.html", {"request": request})
-
-
-@app.get("/verify/badge/{assertion_id}", response_class=HTMLResponse)
-async def verify_badge_page(request: Request, assertion_id: str):
-    """Affiche une page de vérification lisible par un humain pour un badge donné."""
-    record = _collect_badge_record(assertion_id)
-    not_found = record is None
-
-    if not_found:
-        context = {
-            "request": request,
-            "assertion_id": assertion_id,
-            "not_found": True,
-            "status": "not_found",
-            "status_label": "Badge introuvable",
-            "status_tone": "warning",
-            "badge": None,
-        }
-        return templates.TemplateResponse("verify_badge.html", context, status_code=404)
-
-    public_assertion_url = record.get("public_assertion_url")
-    is_revoked = bool(record.get("credential_status", {}).get("revoked"))
-    status = "revoked" if is_revoked else ("valid" if record.get("has_json") else "partial")
-    status_label = "Badge révoqué" if is_revoked else ("Badge valide" if status == "valid" else "Enregistrement incomplet")
-    status_tone = "danger" if is_revoked else ("success" if status == "valid" else "secondary")
-
-    context = {
-        "request": request,
-        "assertion_id": assertion_id,
-        "not_found": False,
-        "status": status,
-        "status_label": status_label,
-        "status_tone": status_tone,
-        "badge": {
-            **record,
-            "verification_page_url": str(request.url),
-            "raw_assertion_url": public_assertion_url,
-            "blockchain_fallback": _build_blockchain_fallback(record),
-        },
-    }
-    return templates.TemplateResponse("verify_badge.html", context)
-
-
-@app.get("/verify/qr/{assertion_id}", response_class=HTMLResponse)
-async def verify_badge_qr_page(request: Request, assertion_id: str):
-    """Affiche une page mobile minimale pour une vérification par QR."""
-    record = _collect_badge_record(assertion_id)
-
-    if record is None:
-        context = {
-            "request": request,
-            "assertion_id": assertion_id,
-            "not_found": True,
-            "hero_tone": "bad",
-            "status_icon": "✕",
-            "status_title": "Badge introuvable",
-            "status_message": "Aucune preuve locale n’a été trouvée pour cet identifiant.",
-            "badge": None,
-        }
-        return templates.TemplateResponse("verify_qr.html", context, status_code=404)
-
-    issuer_check = _build_issuer_check(record.get("assertion") or {})
-    admin_recipient = (
-        record.get("assertion", {}).get("admin_recipient", {})
-        if isinstance(record.get("assertion"), dict)
-        else {}
-    )
-    is_revoked = bool(record.get("credential_status", {}).get("revoked"))
-    is_valid = bool(record.get("has_json")) and not is_revoked
-    is_obns = bool(issuer_check.get("is_local"))
-
-    if is_revoked:
-        hero_tone = "bad"
-        status_icon = "!"
-        status_title = "Badge révoqué"
-        status_message = "Ce credential a été révoqué dans le registre OBadgeNS. Les ancrages prouvent l'historique du hash, pas sa validité actuelle."
-    elif is_valid and is_obns:
-        hero_tone = "ok"
-        status_icon = "✓"
-        status_title = "Badge vérifié"
-        status_message = "Badge valide et émis par OBadgeNS."
-    elif is_valid:
-        hero_tone = "warn"
-        status_icon = "!"
-        status_title = "Badge valide"
-        status_message = "Badge valide, mais émis par un autre organisme."
-    else:
-        hero_tone = "bad"
-        status_icon = "✕"
-        status_title = "Vérification incomplète"
-        status_message = "Les preuves attendues sont incomplètes pour ce badge."
-
-    context = {
-        "request": request,
-        "assertion_id": assertion_id,
-        "not_found": False,
-        "hero_tone": hero_tone,
-        "status_icon": status_icon,
-        "status_title": status_title,
-        "status_message": status_message,
-        "badge": {
-            **record,
-            "is_valid": is_valid,
-            "is_obns": is_obns,
-            "issuer_label": issuer_check.get("label") or record.get("issuer_name"),
-            "issued_on_display": _format_display_date(record.get("issued_on")),
-            "recipient_name": admin_recipient.get("name") or "Non disponible",
-            "recipient_email": _mask_email(admin_recipient.get("email")),
-            "full_verification_url": f"/verify/badge/{assertion_id}" if is_valid and is_obns else None,
-            "blockchain_fallback": _build_blockchain_fallback(record),
-        },
-    }
-    return templates.TemplateResponse("verify_qr.html", context)
-
-
-@app.get("/verify-desk", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
-async def verify_desk_page(request: Request):
-    """Affiche une page de vérification simplifiée pour un usage secrétariat."""
-    return templates.TemplateResponse("verify_desk.html", {"request": request})
-
-
-@app.get("/blockchain/verify", response_class=HTMLResponse)
-async def blockchain_verify_page(request: Request):
-    """Affiche le vérificateur blockchain autonome servi par OBadgeNS.
-
-    La page est volontairement statique côté navigateur : les paramètres EVM
-    restent dans le fragment `#/evm/...` et ne sont pas envoyés au backend.
-    """
-    return templates.TemplateResponse("blockchain_verify.html", {"request": request})
 
 
 @app.get("/legacy", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
@@ -343,33 +217,6 @@ def _find_related_badges(assertion: dict[str, Any], current_assertion_id: str | 
             )
 
     return matches
-
-
-def _format_display_date(value: Any) -> str:
-    if not value:
-        return "—"
-
-    try:
-        from datetime import datetime
-
-        text_value = str(value).replace("Z", "+00:00")
-        parsed = datetime.fromisoformat(text_value)
-        return parsed.strftime("%d/%m/%Y")
-    except Exception:
-        return str(value)
-
-
-def _mask_email(value: Any) -> str:
-    """Retourne une version non sensible d'une adresse email pour les pages publiques."""
-    if not value or "@" not in str(value):
-        return "Non disponible"
-
-    local_part, domain = str(value).split("@", 1)
-    if not local_part or not domain:
-        return "Non disponible"
-
-    visible_local = local_part[:2] if len(local_part) > 2 else local_part[:1]
-    return f"{visible_local}…@{domain}"
 
 
 def _load_registry_private_recipient(assertion_id: str) -> dict[str, Any]:
@@ -1029,6 +876,19 @@ def _collect_badge_record(
         },
         "assertion": assertion,
     }
+
+
+app.include_router(
+    create_verify_pages_router(
+        templates=templates,
+        require_admin_dependency=require_admin,
+        collect_badge_record=_collect_badge_record,
+        build_issuer_check=_build_issuer_check,
+        format_display_date=_format_display_date,
+        mask_email=_mask_email,
+        build_blockchain_fallback=_build_blockchain_fallback,
+    )
+)
 
 
 def _list_badge_records() -> list[dict[str, Any]]:
