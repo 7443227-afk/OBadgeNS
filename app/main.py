@@ -8,12 +8,12 @@ from typing import Any
 
 import httpx
 
-from fastapi import Depends, FastAPI, Form, Request, UploadFile, File, HTTPException
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
+from fastapi.responses import JSONResponse
 from fastapi.templating import Jinja2Templates
 
-from app.config import BAKED_DIR, DATA_BASE, ISSUED_DIR, get_blockchain_verify_base_url, get_default_anchoring_provider, get_evm_chain_id, get_evm_contract_address, get_evm_explorer_tx_url_template, get_max_png_upload_bytes, get_public_base_url, validate_production_security_config
+from app.config import BAKED_DIR, DATA_BASE, ISSUED_DIR, get_blockchain_verify_base_url, get_evm_chain_id, get_evm_contract_address, get_evm_explorer_tx_url_template, get_public_base_url, validate_production_security_config
 from app.database import import_assertions_from_directory
 from app.issuer import normalize_email, normalize_name, make_search_hash, enregistrer_evenement_audit
 from app.openbadges_checks import check_assertion
@@ -25,13 +25,12 @@ from app.proofs.blockchain_revocation_repository import BlockchainRevocationRepo
 from app.proofs.repository import ProofRepository
 from app.proofs.revocation_repository import RevocationRepository
 from app.security import AUTH_COOKIE_NAME, MAX_REMOTE_JSON_BYTES, MAX_REMOTE_REDIRECTS, SSRFProtectionError, _make_auth_cookie, require_admin, validate_public_http_url
-from app.upload_limits import ensure_image_pixels_within_limit, read_upload_limited
-from app.verifier import deep_verify_baked_badge, verify_badge, verify_baked_badge
 from app.qr import credential_hash_to_bytes32_hex, make_blockchain_verification_url
 from app.routes.auth import router as auth_router
 from app.routes.admin import create_admin_router
 from app.routes.badge_constructor import router as badge_constructor_router
 from app.routes.issue import router as issue_router
+from app.routes.public import create_console_router, create_openbadges_router, create_verification_api_router
 from app.routes.verify_pages import create_verify_pages_router
 from app.services.verification_view_service import format_display_date as _format_display_date
 from app.services.verification_view_service import mask_email as _mask_email
@@ -73,48 +72,13 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["*"],
 )
-
-
-@app.get("/", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
-async def index(request: Request):
-    """Affiche la nouvelle console d'administration OBadgeNS."""
-    return templates.TemplateResponse("index.html", {"request": request})
-
-
-@app.get("/legacy", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
-async def legacy_index(request: Request):
-    """Affiche l'ancienne interface pour rollback rapide."""
-    return templates.TemplateResponse("index_legacy.html", {"request": request})
-
-
-@app.get("/badge.png")
-async def get_badge_png():
-    """Télécharge l'image badge par défaut (pour baking local ou référence)."""
-    return FileResponse(DATA_BASE / "badge.png", media_type="image/png")
-
-
-@app.get("/verify/{badge_id}")
-async def verify(badge_id: str):
-    """Vérifie l'existence d'une Assertion Open Badges via son identifiant."""
-    result = verify_badge(badge_id=badge_id)
-    return result
-
-
-@app.get("/verify")
-async def verify_query(badge_id: str):
-    """Permet la vérification via query string (?badge_id=...)."""
-    result = verify_badge(badge_id=badge_id)
-    return result
-
-
-@app.post("/verify-baked")
-async def verify_baked(badge: UploadFile = File(...), deep: bool = False):
-    """Vérifie un badge Open Badges à partir d'un PNG baked uploadé."""
-    png_data = await read_upload_limited(badge, get_max_png_upload_bytes(), label="PNG")
-    ensure_image_pixels_within_limit(png_data, label="PNG")
-    result = deep_verify_baked_badge(png_data) if deep else verify_baked_badge(png_data)
-    return result
-
+app.include_router(
+    create_console_router(
+        templates=templates,
+        require_admin_dependency=require_admin,
+        get_data_base=lambda: DATA_BASE,
+    )
+)
 
 def _extract_assertion_id(assertion: dict[str, Any]) -> str:
     assertion_id = assertion.get("id", "")
@@ -970,47 +934,13 @@ def _serve_template_json(template_name: str) -> JSONResponse:
     return JSONResponse(content=data, media_type=OB_CONTENT_TYPE)
 
 
-@app.get("/issuers/{issuer_id}")
-async def get_issuer(issuer_id: str):
-    """Sert le profil de l'émetteur à une URL publique.
-
-    URL attendue : {BASE_URL}/issuers/main
-    """
-    return _serve_template_json("issuer_template.json")
-
-
-@app.get("/badges/{badge_slug}")
-async def get_badge_class(badge_slug: str):
-    """Sert la définition du badge à une URL publique.
-
-    URL attendue : {BASE_URL}/badges/blockchain-foundations
-    """
-    return _serve_template_json("badgeclass_template.json")
-
-
-@app.get("/assertions/{assertion_id}")
-async def get_assertion(assertion_id: str):
-    """Sert une assertion Open Badges à une URL publique.
-
-    URL attendue : {BASE_URL}/assertions/<uuid>
-    """
-    return _serve_json_file(DATA_BASE / "issued" / f"{assertion_id}.json")
-
-
-@app.get("/assets/{asset_name}")
-async def get_asset(asset_name: str):
-    """Sert les assets statiques (images de badge, logo émetteur, etc.)."""
-    if "/" in asset_name or "\\" in asset_name or asset_name in {".", ".."}:
-        return JSONResponse(status_code=400, content={"error": "Nom d'asset invalide"})
-
-    base_dir = DATA_BASE.resolve()
-    asset_path = (base_dir / asset_name).resolve()
-    if not asset_path.is_relative_to(base_dir):
-        return JSONResponse(status_code=400, content={"error": "Nom d'asset invalide"})
-    if not asset_path.exists() or not asset_path.is_file():
-        return JSONResponse(status_code=404, content={"error": "Asset introuvable"})
-    return FileResponse(asset_path, media_type="image/png")
-
+app.include_router(
+    create_openbadges_router(
+        serve_template_json=_serve_template_json,
+        serve_json_file=_serve_json_file,
+        get_data_base=lambda: DATA_BASE,
+    )
+)
 
 # ---------------------------------------------------------------------------
 # Vérification en ligne — résoudre les URLs publiques et valider la chaîne complète
@@ -1043,84 +973,4 @@ async def _fetch_url(url: str) -> dict | None:
     return None
 
 
-@app.post("/verify-online")
-async def verify_online(
-    assertion_url: str | None = Form(None),
-    badge_file: UploadFile | None = File(None),
-):
-    """Vérifie un badge en résolvant toutes les URLs publiques de la chaîne.
-
-    Accepte soit une URL d'assertion, soit un fichier PNG baked.
-    Retourne l'assertion + l'état de chaque ressource référencée.
-    """
-    assertion = None
-
-    # Cas 1 : l'utilisateur a téléversé un PNG baked
-    if badge_file:
-        png_data = await read_upload_limited(badge_file, get_max_png_upload_bytes(), label="PNG")
-        ensure_image_pixels_within_limit(png_data, label="PNG")
-        from app.verifier import verify_baked_badge
-        result = verify_baked_badge(png_data)
-        if not result["valid"]:
-            return {"valid": False, "error": result.get("error", "Échec de l'extraction de l'assertion")}
-        assertion = result["assertion"]
-
-    # Cas 2 : l'utilisateur a fourni une URL d'assertion
-    elif assertion_url:
-        assertion = await _fetch_url(assertion_url)
-        if not assertion or assertion.get("type") != "Assertion":
-            return {"valid": False, "error": "Impossible de récupérer une assertion valide depuis cette URL"}
-    else:
-        return JSONResponse(
-            status_code=400,
-            content={"error": "Fournissez soit assertion_url, soit badge_file"},
-        )
-
-    # Résoudre la chaîne complète : URL du badge → BadgeClass, URL de l'émetteur → Issuer
-    badge_ref = assertion.get("badge", "")
-    issuer_ref = assertion.get("issuer", "")
-
-    badge_data = None
-    issuer_data = None
-
-    if isinstance(badge_ref, str) and badge_ref.startswith("http"):
-        badge_data = await _fetch_url(badge_ref)
-    if isinstance(issuer_ref, str) and issuer_ref.startswith("http"):
-        issuer_data = await _fetch_url(issuer_ref)
-
-    # Contrôle croisé : BadgeClass.issuer doit correspondre à assertion.issuer
-    chain_valid = True
-    chain_notes = []
-
-    if badge_data is None and isinstance(badge_ref, str):
-        chain_valid = False
-        chain_notes.append(f"BadgeClass inaccessible : {badge_ref}")
-    if issuer_data is None and isinstance(issuer_ref, str):
-        chain_valid = False
-        chain_notes.append(f"Issuer inaccessible : {issuer_ref}")
-
-    if badge_data and issuer_ref:
-        badge_issuer = badge_data.get("issuer", "")
-        if isinstance(badge_issuer, str) and badge_issuer != issuer_ref:
-            chain_valid = False
-            chain_notes.append("BadgeClass.issuer ne correspond pas à assertion.issuer")
-
-    if not chain_notes:
-        chain_notes.append("Chaîne complète validée")
-
-    return {
-        "valid": chain_valid,
-        "assertion": assertion,
-        "chain": {
-            "badge_class": badge_data,
-            "issuer": issuer_data,
-            "notes": chain_notes,
-        },
-        "summary": {
-            "assertion_id": assertion.get("id", "unknown"),
-            "badge_name": badge_ref.split("/")[-1].replace("-", " ").title() if isinstance(badge_ref, str) else "unknown",
-            "issuer_name": issuer_ref.split("/")[-1].title() if isinstance(issuer_ref, str) else "unknown",
-            "recipient_name": assertion.get("recipient", {}).get("name", "unknown"),
-            "issued_on": assertion.get("issuedOn"),
-        },
-    }
+app.include_router(create_verification_api_router(fetch_url=_fetch_url))

@@ -3,11 +3,13 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional, Dict, Any
 
 from app.config import get_registry_db_path
+from app.repositories import assertions_repository
 
 
 SQLITE_BUSY_TIMEOUT_MS = 10_000
@@ -16,9 +18,27 @@ _INITIALIZED_SCHEMA_PATHS: set[Path] = set()
 
 def _configure_sqlite_connection(conn: sqlite3.Connection) -> None:
     """Applique les réglages SQLite communs aux connexions OBadgeNS."""
+    conn.execute("PRAGMA foreign_keys=ON")
     conn.execute(f"PRAGMA busy_timeout={SQLITE_BUSY_TIMEOUT_MS}")
     conn.execute("PRAGMA synchronous=NORMAL")
     conn.execute("PRAGMA journal_mode=WAL")
+
+
+@contextmanager
+def transaction(conn: sqlite3.Connection):
+    """Run several SQLite statements as one explicit transaction.
+
+    Repository functions intentionally avoid committing by themselves so callers
+    can compose multi-step writes without risking partial persistence.
+    """
+
+    try:
+        conn.execute("BEGIN")
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
 
 
 def _normalize_db_path(db_path: str | Path | None = None) -> Path:
@@ -337,142 +357,63 @@ def build_registry_record(
     assertion: Dict[str, Any],
     private_recipient: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
-    admin_recipient = _extract_admin_recipient(assertion)
-    private_recipient = private_recipient if isinstance(private_recipient, dict) else {}
-    search = _extract_search(assertion)
-    return {
-        "assertion_id": assertion_id,
-        "assertion_data": assertion,
-        "issued_on": assertion.get("issuedOn"),
-        "name": private_recipient.get("name") or admin_recipient.get("name"),
-        "email": private_recipient.get("email") or admin_recipient.get("email"),
-        "name_hash": search.get("name_hash"),
-        "email_hash": search.get("email_hash"),
-    }
+    return assertions_repository.build_registry_record(
+        assertion_id,
+        assertion,
+        private_recipient=private_recipient,
+    )
 
 
 def add_assertion(conn: sqlite3.Connection, assertion_data: Dict[str, Any]) -> int:
     """Ajoute une nouvelle assertion dans la base de données."""
-    with conn:
-        cursor = conn.execute('''
-            INSERT INTO assertions (assertion_id, assertion_data, issued_on, name, email, name_hash, email_hash)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        ''', (
-            assertion_data.get('assertion_id'),
-            json.dumps(assertion_data.get('assertion_data', {})),
-            assertion_data.get('issued_on'),
-            assertion_data.get('name'),
-            assertion_data.get('email'),
-            assertion_data.get('name_hash'),
-            assertion_data.get('email_hash')
-        ))
-        conn.commit()
-        return cursor.lastrowid
+    with transaction(conn):
+        return assertions_repository.add_assertion(conn, assertion_data)
 
 
 def upsert_assertion(conn: sqlite3.Connection, assertion_data: Dict[str, Any]) -> int:
     """Insère ou remplace une ligne d'assertion dans le registre."""
-    with conn:
-        cursor = conn.execute('''
-            INSERT INTO assertions (assertion_id, assertion_data, issued_on, name, email, name_hash, email_hash)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(assertion_id) DO UPDATE SET
-                assertion_data = excluded.assertion_data,
-                issued_on = excluded.issued_on,
-                name = COALESCE(excluded.name, assertions.name),
-                email = COALESCE(excluded.email, assertions.email),
-                name_hash = excluded.name_hash,
-                email_hash = excluded.email_hash
-        ''', (
-            assertion_data.get('assertion_id'),
-            json.dumps(assertion_data.get('assertion_data', {}), ensure_ascii=False),
-            assertion_data.get('issued_on'),
-            assertion_data.get('name'),
-            assertion_data.get('email'),
-            assertion_data.get('name_hash'),
-            assertion_data.get('email_hash')
-        ))
-        conn.commit()
-        return cursor.lastrowid
+    with transaction(conn):
+        return assertions_repository.upsert_assertion(conn, assertion_data)
 
 
 def get_assertion_by_id(conn: sqlite3.Connection, assertion_id: str) -> Optional[Dict[str, Any]]:
     """Récupère une assertion à partir de son identifiant."""
-    cursor = conn.execute('''
-        SELECT * FROM assertions WHERE assertion_id = ?
-    ''', (assertion_id,))
-    row = cursor.fetchone()
-    if row:
-        result = dict(row)
-        if result.get("assertion_data"):
-            try:
-                result["assertion_data"] = json.loads(result["assertion_data"])
-            except Exception:
-                pass
-        return result
-    return None
+    return assertions_repository.get_assertion_by_id(conn, assertion_id)
 
 
 def get_assertions_by_email(conn: sqlite3.Connection, email: str) -> List[Dict[str, Any]]:
     """Récupère les assertions par adresse e-mail."""
-    cursor = conn.execute('''
-        SELECT * FROM assertions WHERE email = ?
-    ''', (email,))
-    return [get_assertion_by_id(conn, dict(row)["assertion_id"]) for row in cursor.fetchall()]
+    return assertions_repository.get_assertions_by_email(conn, email)
 
 
 def get_assertions_by_name(conn: sqlite3.Connection, name: str) -> List[Dict[str, Any]]:
     """Récupère les assertions par nom."""
-    cursor = conn.execute('''
-        SELECT * FROM assertions WHERE name = ?
-    ''', (name,))
-    return [get_assertion_by_id(conn, dict(row)["assertion_id"]) for row in cursor.fetchall()]
+    return assertions_repository.get_assertions_by_name(conn, name)
 
 
 def get_assertions_by_email_hash(conn: sqlite3.Connection, email_hash: str) -> List[Dict[str, Any]]:
-    cursor = conn.execute('SELECT * FROM assertions WHERE email_hash = ?', (email_hash,))
-    return [get_assertion_by_id(conn, dict(row)["assertion_id"]) for row in cursor.fetchall()]
+    return assertions_repository.get_assertions_by_email_hash(conn, email_hash)
 
 
 def get_assertions_by_name_hash(conn: sqlite3.Connection, name_hash: str) -> List[Dict[str, Any]]:
-    cursor = conn.execute('SELECT * FROM assertions WHERE name_hash = ?', (name_hash,))
-    return [get_assertion_by_id(conn, dict(row)["assertion_id"]) for row in cursor.fetchall()]
+    return assertions_repository.get_assertions_by_name_hash(conn, name_hash)
 
 
 def update_assertion(conn: sqlite3.Connection, assertion_id: str, assertion_data: Dict[str, Any]) -> bool:
     """Met à jour une assertion dans la base de données."""
-    with conn:
-        result = conn.execute('''
-            UPDATE assertions
-            SET assertion_data = ?, issued_on = ?, name = ?, email = ?, name_hash = ?, email_hash = ?
-            WHERE assertion_id = ?
-        ''', (
-            json.dumps(assertion_data.get('assertion_data', {}), ensure_ascii=False),
-            assertion_data.get('issued_on'),
-            assertion_data.get('name'),
-            assertion_data.get('email'),
-            assertion_data.get('name_hash'),
-            assertion_data.get('email_hash'),
-            assertion_id
-        ))
-        conn.commit()
-        return result.rowcount > 0
+    with transaction(conn):
+        return assertions_repository.update_assertion(conn, assertion_id, assertion_data)
 
 
 def delete_assertion(conn: sqlite3.Connection, assertion_id: str) -> bool:
     """Supprime une assertion de la base de données."""
-    with conn:
-        result = conn.execute('''
-            DELETE FROM assertions WHERE assertion_id = ?
-        ''', (assertion_id,))
-        conn.commit()
-        return result.rowcount > 0
+    with transaction(conn):
+        return assertions_repository.delete_assertion(conn, assertion_id)
 
 
 def get_all_assertions(conn: sqlite3.Connection) -> List[Dict[str, Any]]:
     """Récupère toutes les assertions."""
-    cursor = conn.execute('SELECT assertion_id FROM assertions ORDER BY issued_on DESC, assertion_id DESC')
-    return [get_assertion_by_id(conn, dict(row)["assertion_id"]) for row in cursor.fetchall()]
+    return assertions_repository.get_all_assertions(conn)
 
 
 def sync_assertion_record(
@@ -484,7 +425,8 @@ def sync_assertion_record(
     conn = init_db_schema(db_path)
     try:
         payload = build_registry_record(assertion_id, assertion, private_recipient=private_recipient)
-        upsert_assertion(conn, payload)
+        with transaction(conn):
+            assertions_repository.upsert_assertion(conn, payload)
         stored = get_assertion_by_id(conn, assertion_id)
         return stored or payload
     finally:
@@ -494,10 +436,10 @@ def sync_assertion_record(
 def delete_assertion_record(assertion_id: str, db_path: str | Path | None = None) -> bool:
     conn = init_db_schema(db_path)
     try:
-        return delete_assertion(conn, assertion_id)
+        with transaction(conn):
+            return assertions_repository.delete_assertion(conn, assertion_id)
     finally:
         close_connection(conn)
-
 
 def create_batch_session(conn: sqlite3.Connection, session_data: Dict[str, Any]) -> str:
     """Crée une session d'émission groupée dans le registre SQLite."""
