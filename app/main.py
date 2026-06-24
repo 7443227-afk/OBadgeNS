@@ -10,12 +10,12 @@ import httpx
 
 from fastapi import Depends, FastAPI, Form, Request, UploadFile, File, HTTPException, Body
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, Response, FileResponse
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi.templating import Jinja2Templates
 
 from app.config import BAKED_DIR, DATA_BASE, ISSUED_DIR, get_blockchain_verify_base_url, get_default_anchoring_provider, get_evm_chain_id, get_evm_contract_address, get_evm_explorer_tx_url_template, get_max_png_upload_bytes, get_public_base_url, validate_production_security_config
 from app.database import delete_assertion_record, import_assertions_from_directory, sync_assertion_record
-from app.issuer import issue_badge, issue_baked_badge, normalize_email, normalize_name, make_search_hash, enregistrer_evenement_audit
+from app.issuer import normalize_email, normalize_name, make_search_hash, enregistrer_evenement_audit
 from app.openbadges_checks import check_assertion
 from app.proofs import HashService
 from app.proofs.anchoring_repository import AnchoringRepository
@@ -31,6 +31,7 @@ from app.verifier import deep_verify_baked_badge, verify_badge, verify_baked_bad
 from app.qr import credential_hash_to_bytes32_hex, make_blockchain_verification_url
 from app.routes.auth import router as auth_router
 from app.routes.badge_constructor import router as badge_constructor_router
+from app.routes.issue import router as issue_router
 
 
 @asynccontextmanager
@@ -57,6 +58,7 @@ BASE_URL = _compose_public_base_url()
 OB_CONTENT_TYPE = 'application/ld+json; charset=utf-8; profile="https://w3id.org/openbadges/v2"'
 app.include_router(auth_router)
 app.include_router(badge_constructor_router, dependencies=[Depends(require_admin)])
+app.include_router(issue_router)
 
 
 # ---------------------------------------------------------------------------
@@ -215,35 +217,6 @@ async def legacy_index(request: Request):
 async def get_badge_png():
     """Télécharge l'image badge par défaut (pour baking local ou référence)."""
     return FileResponse(DATA_BASE / "badge.png", media_type="image/png")
-
-
-@app.post("/issue", dependencies=[Depends(require_admin)])
-async def issue(name: str = Form(...), email: str = Form(...)):
-    """Reçoit les informations utilisateur et émet une Assertion Open Badges."""
-    badge = issue_badge(name=name, email=email)
-    return {"status": "issued", "badge": badge}
-
-
-@app.post("/issue-baked", dependencies=[Depends(require_admin)])
-async def issue_baked(name: str = Form(...), email: str = Form(...), badge_image: UploadFile | None = File(None)):
-    """Émet un badge Open Badges baked dans un PNG.
-
-    Si *badge_image* est fourni (upload), il est utilisé comme base.
-    Sinon le PNG par défaut ``data/badge.png`` est utilisé.
-    """
-    png_data = None
-    if badge_image:
-        png_data = await read_upload_limited(badge_image, get_max_png_upload_bytes(), label="PNG")
-        ensure_image_pixels_within_limit(png_data, label="PNG")
-    result = issue_baked_badge(name=name, email=email, png_data=png_data)
-    return Response(
-        content=result["baked_png_bytes"],
-        media_type="image/png",
-        headers={
-            "Content-Disposition": f'attachment; filename="{result.get("baked_download_filename", f"badge-{result["assertion_id"]}.png")}"',
-            "X-OBadgeNS-Assertion-Id": result["assertion_id"],
-        },
-    )
 
 
 @app.get("/verify/{badge_id}")
