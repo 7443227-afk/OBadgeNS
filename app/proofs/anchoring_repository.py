@@ -97,7 +97,7 @@ class AnchoringRepository:
 
 
 def enregistrer_transaction(conn: sqlite3.Connection, transaction: AnchoringTransaction) -> dict[str, Any]:
-    with conn:
+    with database.transaction(conn):
         cursor = conn.execute(
             '''
             INSERT INTO anchoring_transactions (
@@ -120,7 +120,6 @@ def enregistrer_transaction(conn: sqlite3.Connection, transaction: AnchoringTran
                 transaction.updated_at,
             ),
         )
-        conn.commit()
 
     transaction_stockee = trouver_transaction(conn, cursor.lastrowid)
     if transaction_stockee is None:
@@ -145,7 +144,7 @@ def changer_statut_transaction(
     increment_attempts: bool = False,
 ) -> dict[str, Any]:
     statut = normaliser_statut_ancrage(status)
-    with conn:
+    with database.transaction(conn):
         conn.execute(
             '''
             UPDATE anchoring_transactions
@@ -169,7 +168,6 @@ def changer_statut_transaction(
                 transaction_id,
             ),
         )
-        conn.commit()
 
     transaction = trouver_transaction(conn, transaction_id)
     if transaction is None:

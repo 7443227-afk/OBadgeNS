@@ -50,7 +50,7 @@ class AuditRepository:
 
 def enregistrer_evenement(conn: sqlite3.Connection, evenement: AuditEvent) -> dict[str, Any]:
     payload_json = json.dumps(evenement.payload, ensure_ascii=False, sort_keys=True)
-    with conn:
+    with database.transaction(conn):
         conn.execute(
             '''
             INSERT INTO audit_events (
@@ -67,7 +67,6 @@ def enregistrer_evenement(conn: sqlite3.Connection, evenement: AuditEvent) -> di
                 evenement.created_at,
             ),
         )
-        conn.commit()
 
     cursor = conn.execute("SELECT * FROM audit_events WHERE event_id = ?", (evenement.event_id,))
     evenement_stocke = _ligne_vers_dict(cursor.fetchone())

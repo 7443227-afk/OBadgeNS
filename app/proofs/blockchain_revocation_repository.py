@@ -78,7 +78,7 @@ def enregistrer_revocation_blockchain(
     error_message: str | None = None,
 ) -> dict[str, Any]:
     now = _maintenant_iso()
-    with conn:
+    with database.transaction(conn):
         cursor = conn.execute(
             '''
             INSERT INTO blockchain_revocations (
@@ -99,7 +99,6 @@ def enregistrer_revocation_blockchain(
                 now,
             ),
         )
-        conn.commit()
 
     revocation = trouver_revocation_blockchain(conn, cursor.lastrowid)
     if revocation is None:

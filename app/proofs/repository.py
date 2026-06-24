@@ -70,7 +70,7 @@ def sauvegarder_preuve(conn: sqlite3.Connection, preuve: VerificationProof) -> d
 
     donnees = preuve.to_dict()
     updated_at = _maintenant_iso()
-    with conn:
+    with database.transaction(conn):
         conn.execute(
             '''
             INSERT INTO credential_proofs (
@@ -99,7 +99,6 @@ def sauvegarder_preuve(conn: sqlite3.Connection, preuve: VerificationProof) -> d
                 updated_at,
             ),
         )
-        conn.commit()
 
     preuve_stockee = trouver_preuve_par_assertion(conn, preuve.assertion_id)
     if preuve_stockee is None:
@@ -140,7 +139,7 @@ def mettre_a_jour_statut_ancrage_preuve(
 ) -> dict[str, Any] | None:
     """Met à jour uniquement le statut d'ancrage résumé d'une preuve."""
 
-    with conn:
+    with database.transaction(conn):
         conn.execute(
             '''
             UPDATE credential_proofs
@@ -150,5 +149,4 @@ def mettre_a_jour_statut_ancrage_preuve(
             ''',
             (anchoring_status, _maintenant_iso(), assertion_id),
         )
-        conn.commit()
     return trouver_preuve_par_assertion(conn, assertion_id)

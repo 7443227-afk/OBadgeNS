@@ -75,7 +75,7 @@ def sauvegarder_revocation(
 
     donnees = revocation.to_dict()
     updated_at = _maintenant_iso()
-    with conn:
+    with database.transaction(conn):
         conn.execute(
             '''
             INSERT INTO credential_revocations (
@@ -96,7 +96,6 @@ def sauvegarder_revocation(
                 updated_at,
             ),
         )
-        conn.commit()
 
     revocation_stockee = trouver_revocation(conn, revocation.assertion_id)
     if revocation_stockee is None:
