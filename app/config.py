@@ -1,8 +1,10 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 import re
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 APP_DIR = Path(__file__).resolve().parent
@@ -43,6 +45,8 @@ DEFAULT_RATE_LIMIT_ENABLED = "true"
 DEFAULT_RATE_LIMIT_LOGIN_PER_MINUTE = 10
 DEFAULT_RATE_LIMIT_UPLOAD_PER_MINUTE = 20
 DEFAULT_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE = 30
+MIN_PRODUCTION_PASSWORD_LENGTH = 12
+MIN_PRODUCTION_SECRET_LENGTH = 32
 EVM_ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 PRODUCTION_ENV_VALUES = {"prod", "production"}
 
@@ -50,31 +54,193 @@ ROOT_VENV_DIR = WORKSPACE_DIR / ".venv"
 PROJECT_VENV_DIR = PROJECT_DIR / ".venv"
 
 
+def _parse_int(value: object, default: int) -> int:
+    if value is None:
+        return default
+    try:
+        return int(str(value).strip())
+    except Exception:
+        return default
+
+
+def _parse_optional_int(value: object) -> int | None:
+    if value is None or str(value).strip() == "":
+        return None
+    try:
+        return int(str(value).strip())
+    except Exception:
+        return None
+
+
+def _parse_bool(value: object, default: bool = False) -> bool:
+    if value is None:
+        return default
+    return str(value).strip().lower() in {"1", "true", "yes", "oui", "on"}
+
+
+def _clean_string(value: object, default: str = "") -> str:
+    cleaned = str(value or "").strip()
+    return cleaned or default
+
+
+class AppSettings(BaseSettings):
+    """Application configuration loaded from environment variables.
+
+    The project historically exposed small `get_*` helpers. They remain below as
+    the stable public API while this settings object centralizes parsing,
+    defaults and optional `obns.env` loading for production deployments.
+    """
+
+    model_config = SettingsConfigDict(
+        env_prefix="OBNS_",
+        env_file="obns.env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    host: str = DEFAULT_HOST
+    port: int = DEFAULT_PORT
+    base_url: str = ""
+    public_scheme: str = DEFAULT_PUBLIC_SCHEME
+    public_host: str = DEFAULT_PUBLIC_HOST
+    public_port: int = DEFAULT_PUBLIC_PORT
+    search_pepper: str = DEFAULT_SEARCH_PEPPER
+    embed_admin_recipient: bool = False
+    env: str = "development"
+    log_level: str = DEFAULT_LOG_LEVEL
+    log_format: str = DEFAULT_LOG_FORMAT
+    cors_origins: str = DEFAULT_CORS_ORIGINS
+    rate_limit_enabled: bool = True
+    rate_limit_login_per_minute: int = DEFAULT_RATE_LIMIT_LOGIN_PER_MINUTE
+    rate_limit_upload_per_minute: int = DEFAULT_RATE_LIMIT_UPLOAD_PER_MINUTE
+    rate_limit_remote_verify_per_minute: int = DEFAULT_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE
+    auth_username: str = DEFAULT_AUTH_USERNAME
+    auth_password: str = DEFAULT_AUTH_PASSWORD
+    auth_secret: str = DEFAULT_AUTH_SECRET
+    max_png_upload_bytes: int = DEFAULT_MAX_PNG_UPLOAD_BYTES
+    max_csv_upload_bytes: int = DEFAULT_MAX_CSV_UPLOAD_BYTES
+    max_image_pixels: int = DEFAULT_MAX_IMAGE_PIXELS
+    anchoring_provider: str = DEFAULT_ANCHORING_PROVIDER
+    evm_rpc_url: str = ""
+    evm_chain_id: int | None = None
+    evm_contract_address: str = ""
+    evm_contract_version: str = "registry"
+    blockchain_verify_base_url: str = ""
+    evm_private_key: str = ""
+    evm_network_label: str = DEFAULT_EVM_NETWORK_LABEL
+    evm_explorer_tx_url_template: str = ""
+    evm_confirmation_timeout_seconds: int = DEFAULT_EVM_CONFIRMATION_TIMEOUT_SECONDS
+    registry_db: Path = Field(default=REGISTRY_DB)
+
+    @field_validator(
+        "port",
+        "public_port",
+        "rate_limit_login_per_minute",
+        "rate_limit_upload_per_minute",
+        "rate_limit_remote_verify_per_minute",
+        "max_png_upload_bytes",
+        "max_csv_upload_bytes",
+        "max_image_pixels",
+        "evm_confirmation_timeout_seconds",
+        mode="before",
+    )
+    @classmethod
+    def _coerce_ints(cls, value: object, info):
+        defaults = {
+            "port": DEFAULT_PORT,
+            "public_port": DEFAULT_PUBLIC_PORT,
+            "rate_limit_login_per_minute": DEFAULT_RATE_LIMIT_LOGIN_PER_MINUTE,
+            "rate_limit_upload_per_minute": DEFAULT_RATE_LIMIT_UPLOAD_PER_MINUTE,
+            "rate_limit_remote_verify_per_minute": DEFAULT_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE,
+            "max_png_upload_bytes": DEFAULT_MAX_PNG_UPLOAD_BYTES,
+            "max_csv_upload_bytes": DEFAULT_MAX_CSV_UPLOAD_BYTES,
+            "max_image_pixels": DEFAULT_MAX_IMAGE_PIXELS,
+            "evm_confirmation_timeout_seconds": DEFAULT_EVM_CONFIRMATION_TIMEOUT_SECONDS,
+        }
+        return _parse_int(value, defaults[info.field_name])
+
+    @field_validator("evm_chain_id", mode="before")
+    @classmethod
+    def _coerce_optional_int(cls, value: object):
+        return _parse_optional_int(value)
+
+    @field_validator("embed_admin_recipient", "rate_limit_enabled", mode="before")
+    @classmethod
+    def _coerce_bools(cls, value: object, info):
+        default = info.field_name == "rate_limit_enabled"
+        return _parse_bool(value, default=default)
+
+    @field_validator(
+        "host",
+        "base_url",
+        "public_scheme",
+        "public_host",
+        "search_pepper",
+        "env",
+        "log_level",
+        "log_format",
+        "cors_origins",
+        "auth_username",
+        "auth_password",
+        "auth_secret",
+        "anchoring_provider",
+        "evm_rpc_url",
+        "evm_contract_address",
+        "evm_contract_version",
+        "blockchain_verify_base_url",
+        "evm_private_key",
+        "evm_network_label",
+        "evm_explorer_tx_url_template",
+        mode="before",
+    )
+    @classmethod
+    def _strip_strings(cls, value: object, info):
+        defaults = {
+            "host": DEFAULT_HOST,
+            "public_scheme": DEFAULT_PUBLIC_SCHEME,
+            "public_host": DEFAULT_PUBLIC_HOST,
+            "search_pepper": DEFAULT_SEARCH_PEPPER,
+            "env": "development",
+            "log_level": DEFAULT_LOG_LEVEL,
+            "log_format": DEFAULT_LOG_FORMAT,
+            "cors_origins": DEFAULT_CORS_ORIGINS,
+            "auth_username": DEFAULT_AUTH_USERNAME,
+            "auth_password": DEFAULT_AUTH_PASSWORD,
+            "auth_secret": DEFAULT_AUTH_SECRET,
+            "anchoring_provider": DEFAULT_ANCHORING_PROVIDER,
+            "evm_contract_version": "registry",
+            "evm_network_label": DEFAULT_EVM_NETWORK_LABEL,
+        }
+        return _clean_string(value, defaults.get(info.field_name, ""))
+
+
+def get_settings() -> AppSettings:
+    """Load settings from the current environment.
+
+    The function intentionally does not cache values because unit tests and CLI
+    scripts frequently override `OBNS_*` variables within one Python process.
+    """
+
+    return AppSettings()
+
+
 def get_host() -> str:
-    return os.environ.get("OBNS_HOST", DEFAULT_HOST).strip() or DEFAULT_HOST
+    return get_settings().host
 
 
 def get_port() -> int:
-    raw_port = os.environ.get("OBNS_PORT", str(DEFAULT_PORT))
-    try:
-        return int(str(raw_port).strip())
-    except Exception:
-        return DEFAULT_PORT
+    return get_settings().port
 
 
 def get_public_base_url() -> str:
-    explicit_base_url = os.environ.get("OBNS_BASE_URL")
+    settings = get_settings()
+    explicit_base_url = settings.base_url
     if explicit_base_url:
         return explicit_base_url.rstrip("/")
 
-    public_scheme = os.environ.get("OBNS_PUBLIC_SCHEME", DEFAULT_PUBLIC_SCHEME).strip() or DEFAULT_PUBLIC_SCHEME
-    public_host = os.environ.get("OBNS_PUBLIC_HOST", DEFAULT_PUBLIC_HOST).strip() or DEFAULT_PUBLIC_HOST
-    public_port = os.environ.get("OBNS_PUBLIC_PORT") or str(DEFAULT_PUBLIC_PORT)
-
-    try:
-        port_value = int(str(public_port).strip())
-    except Exception:
-        port_value = DEFAULT_PUBLIC_PORT
+    public_scheme = settings.public_scheme
+    public_host = settings.public_host
+    port_value = settings.public_port
 
     is_standard_port = (public_scheme == "http" and port_value == 80) or (
         public_scheme == "https" and port_value == 443
@@ -85,7 +251,7 @@ def get_public_base_url() -> str:
 
 
 def get_search_pepper() -> str:
-    return os.environ.get("OBNS_SEARCH_PEPPER", DEFAULT_SEARCH_PEPPER).strip() or DEFAULT_SEARCH_PEPPER
+    return get_settings().search_pepper
 
 
 def get_embed_admin_recipient() -> bool:
@@ -95,20 +261,19 @@ def get_embed_admin_recipient() -> bool:
     inscrit dans l'assertion JSON ni dans le PNG baked. Il reste disponible pour
     l'administration locale via SQLite quand il est fourni au moment de l'émission.
     """
-    raw_value = os.environ.get("OBNS_EMBED_ADMIN_RECIPIENT", "false").strip().lower()
-    return raw_value in {"1", "true", "yes", "oui", "on"}
+    return get_settings().embed_admin_recipient
 
 
 def get_obns_env() -> str:
-    return os.environ.get("OBNS_ENV", "development").strip().lower() or "development"
+    return get_settings().env.lower()
 
 
 def get_log_level() -> str:
-    return os.environ.get("OBNS_LOG_LEVEL", DEFAULT_LOG_LEVEL).strip().upper() or DEFAULT_LOG_LEVEL
+    return get_settings().log_level.upper()
 
 
 def get_log_format() -> str:
-    configured = os.environ.get("OBNS_LOG_FORMAT", DEFAULT_LOG_FORMAT).strip().lower() or DEFAULT_LOG_FORMAT
+    configured = get_settings().log_format.lower()
     if configured in {"json", "text"}:
         return configured
     return DEFAULT_LOG_FORMAT
@@ -122,32 +287,27 @@ def get_cors_origins() -> list[str]:
     is validated by `validate_production_security_config` below.
     """
 
-    raw_value = os.environ.get("OBNS_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
+    raw_value = get_settings().cors_origins
     origins = [origin.strip().rstrip("/") for origin in raw_value.split(",") if origin.strip()]
     return origins or [DEFAULT_CORS_ORIGINS]
-
-
-def _get_bool_env(name: str, default: str = "false") -> bool:
-    raw_value = os.environ.get(name, default).strip().lower()
-    return raw_value in {"1", "true", "yes", "oui", "on"}
 
 
 def get_rate_limit_enabled() -> bool:
     """Return whether in-memory application rate limiting is enabled."""
 
-    return _get_bool_env("OBNS_RATE_LIMIT_ENABLED", DEFAULT_RATE_LIMIT_ENABLED)
+    return get_settings().rate_limit_enabled
 
 
 def get_rate_limit_login_per_minute() -> int:
-    return max(1, _get_int_env("OBNS_RATE_LIMIT_LOGIN_PER_MINUTE", DEFAULT_RATE_LIMIT_LOGIN_PER_MINUTE))
+    return max(1, get_settings().rate_limit_login_per_minute)
 
 
 def get_rate_limit_upload_per_minute() -> int:
-    return max(1, _get_int_env("OBNS_RATE_LIMIT_UPLOAD_PER_MINUTE", DEFAULT_RATE_LIMIT_UPLOAD_PER_MINUTE))
+    return max(1, get_settings().rate_limit_upload_per_minute)
 
 
 def get_rate_limit_remote_verify_per_minute() -> int:
-    return max(1, _get_int_env("OBNS_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE", DEFAULT_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE))
+    return max(1, get_settings().rate_limit_remote_verify_per_minute)
 
 
 def is_production_env() -> bool:
@@ -155,25 +315,15 @@ def is_production_env() -> bool:
 
 
 def get_auth_username() -> str:
-    return os.environ.get("OBNS_AUTH_USERNAME", DEFAULT_AUTH_USERNAME).strip() or DEFAULT_AUTH_USERNAME
+    return get_settings().auth_username
 
 
 def get_auth_password() -> str:
-    return os.environ.get("OBNS_AUTH_PASSWORD", DEFAULT_AUTH_PASSWORD).strip() or DEFAULT_AUTH_PASSWORD
+    return get_settings().auth_password
 
 
 def get_auth_secret() -> str:
-    return os.environ.get("OBNS_AUTH_SECRET", DEFAULT_AUTH_SECRET).strip() or DEFAULT_AUTH_SECRET
-
-
-def _get_int_env(name: str, default: int) -> int:
-    raw_value = os.environ.get(name)
-    if raw_value is None:
-        return default
-    try:
-        return int(str(raw_value).strip())
-    except Exception:
-        return default
+    return get_settings().auth_secret
 
 
 def get_max_png_upload_bytes() -> int:
@@ -183,50 +333,44 @@ def get_max_png_upload_bytes() -> int:
     grands PNG métier, comme les attestations ou feuilles de présence hebdomadaires.
     Une valeur <= 0 désactive la limite côté application.
     """
-    return _get_int_env("OBNS_MAX_PNG_UPLOAD_BYTES", DEFAULT_MAX_PNG_UPLOAD_BYTES)
+    return get_settings().max_png_upload_bytes
 
 
 def get_max_csv_upload_bytes() -> int:
     """Taille maximale configurable pour les imports CSV groupés."""
-    return _get_int_env("OBNS_MAX_CSV_UPLOAD_BYTES", DEFAULT_MAX_CSV_UPLOAD_BYTES)
+    return get_settings().max_csv_upload_bytes
 
 
 def get_max_image_pixels() -> int:
     """Nombre maximal configurable de pixels pour éviter les decompression bombs."""
-    return _get_int_env("OBNS_MAX_IMAGE_PIXELS", DEFAULT_MAX_IMAGE_PIXELS)
+    return get_settings().max_image_pixels
 
 
 def get_default_anchoring_provider() -> str:
     """Provider d'ancrage utilisé si l'API ne reçoit pas de choix explicite."""
-    return os.environ.get("OBNS_ANCHORING_PROVIDER", DEFAULT_ANCHORING_PROVIDER).strip().lower() or DEFAULT_ANCHORING_PROVIDER
+    return get_settings().anchoring_provider.lower()
 
 
 def get_evm_rpc_url() -> str:
-    return os.environ.get("OBNS_EVM_RPC_URL", "").strip()
+    return get_settings().evm_rpc_url
 
 
 def get_evm_chain_id() -> int | None:
-    raw_value = os.environ.get("OBNS_EVM_CHAIN_ID", "").strip()
-    if not raw_value:
-        return None
-    try:
-        return int(raw_value)
-    except Exception:
-        return None
+    return get_settings().evm_chain_id
 
 
 def get_evm_contract_address() -> str:
-    return os.environ.get("OBNS_EVM_CONTRACT_ADDRESS", "").strip()
+    return get_settings().evm_contract_address
 
 
 def get_evm_contract_version() -> str:
     """Version du contrat EVM cible: registry par défaut, v2 pour compatibilité historique."""
-    return os.environ.get("OBNS_EVM_CONTRACT_VERSION", "registry").strip().lower() or "registry"
+    return get_settings().evm_contract_version.lower()
 
 
 def get_blockchain_verify_base_url() -> str:
     """URL de base du vérificateur blockchain statique indépendant."""
-    configured_url = os.environ.get("OBNS_BLOCKCHAIN_VERIFY_BASE_URL", "").strip().rstrip("/")
+    configured_url = get_settings().blockchain_verify_base_url.rstrip("/")
     if configured_url:
         return configured_url
     return f"{get_public_base_url().rstrip('/')}{DEFAULT_BLOCKCHAIN_VERIFY_PATH}"
@@ -239,20 +383,20 @@ def is_valid_evm_address(address: str) -> bool:
 
 def get_evm_private_key() -> str:
     """Clé privée EVM optionnelle lue depuis l'environnement, jamais loggée."""
-    return os.environ.get("OBNS_EVM_PRIVATE_KEY", "").strip()
+    return get_settings().evm_private_key
 
 
 def get_evm_network_label() -> str:
-    return os.environ.get("OBNS_EVM_NETWORK_LABEL", DEFAULT_EVM_NETWORK_LABEL).strip() or DEFAULT_EVM_NETWORK_LABEL
+    return get_settings().evm_network_label
 
 
 def get_evm_explorer_tx_url_template() -> str:
     """Template optionnel d'URL explorer pour afficher un tx_hash public."""
-    return os.environ.get("OBNS_EVM_EXPLORER_TX_URL_TEMPLATE", "").strip()
+    return get_settings().evm_explorer_tx_url_template
 
 
 def get_evm_confirmation_timeout_seconds() -> int:
-    timeout = _get_int_env("OBNS_EVM_CONFIRMATION_TIMEOUT_SECONDS", DEFAULT_EVM_CONFIRMATION_TIMEOUT_SECONDS)
+    timeout = get_settings().evm_confirmation_timeout_seconds
     if timeout <= 0:
         return DEFAULT_EVM_CONFIRMATION_TIMEOUT_SECONDS
     return timeout
@@ -270,17 +414,22 @@ def validate_production_security_config() -> None:
 
     if get_auth_password() == DEFAULT_AUTH_PASSWORD:
         raise RuntimeError("OBNS_AUTH_PASSWORD must be changed in production")
+    if len(get_auth_password()) < MIN_PRODUCTION_PASSWORD_LENGTH:
+        raise RuntimeError("OBNS_AUTH_PASSWORD must be at least 12 characters in production")
     if get_auth_secret() == DEFAULT_AUTH_SECRET:
         raise RuntimeError("OBNS_AUTH_SECRET must be changed in production")
+    if len(get_auth_secret()) < MIN_PRODUCTION_SECRET_LENGTH:
+        raise RuntimeError("OBNS_AUTH_SECRET must be at least 32 characters in production")
     if get_search_pepper() == DEFAULT_SEARCH_PEPPER:
         raise RuntimeError("OBNS_SEARCH_PEPPER must be changed in production")
+    if len(get_search_pepper()) < MIN_PRODUCTION_SECRET_LENGTH:
+        raise RuntimeError("OBNS_SEARCH_PEPPER must be at least 32 characters in production")
     if "*" in get_cors_origins():
         raise RuntimeError("OBNS_CORS_ORIGINS must list trusted origins in production")
 
 
 def get_registry_db_path() -> Path:
-    raw_value = os.environ.get("OBNS_REGISTRY_DB", str(REGISTRY_DB))
-    return Path(raw_value)
+    return get_settings().registry_db
 
 
 def get_preferred_venv_python() -> Path:

@@ -72,7 +72,7 @@ def test_production_env_rejects_default_auth_secret(monkeypatch):
 def test_production_env_rejects_default_search_pepper(monkeypatch):
     monkeypatch.setenv("OBNS_ENV", "production")
     monkeypatch.setenv("OBNS_AUTH_PASSWORD", "strong-test-password")
-    monkeypatch.setenv("OBNS_AUTH_SECRET", "strong-test-secret")
+    monkeypatch.setenv("OBNS_AUTH_SECRET", "strong-test-secret-with-at-least-32-chars")
     monkeypatch.setenv("OBNS_SEARCH_PEPPER", config.DEFAULT_SEARCH_PEPPER)
     monkeypatch.setenv("OBNS_CORS_ORIGINS", "https://admin.example.test")
 
@@ -128,22 +128,69 @@ def test_rate_limit_config_clamps_invalid_limits(monkeypatch):
 def test_production_env_rejects_wildcard_cors(monkeypatch):
     monkeypatch.setenv("OBNS_ENV", "production")
     monkeypatch.setenv("OBNS_AUTH_PASSWORD", "strong-test-password")
-    monkeypatch.setenv("OBNS_AUTH_SECRET", "strong-test-secret")
-    monkeypatch.setenv("OBNS_SEARCH_PEPPER", "strong-test-pepper")
+    monkeypatch.setenv("OBNS_AUTH_SECRET", "strong-test-secret-with-at-least-32-chars")
+    monkeypatch.setenv("OBNS_SEARCH_PEPPER", "strong-test-pepper-with-at-least-32-chars")
     monkeypatch.setenv("OBNS_CORS_ORIGINS", "*")
 
     with pytest.raises(RuntimeError, match="OBNS_CORS_ORIGINS"):
         config.validate_production_security_config()
 
 
+def test_production_env_rejects_short_auth_password(monkeypatch):
+    monkeypatch.setenv("OBNS_ENV", "production")
+    monkeypatch.setenv("OBNS_AUTH_PASSWORD", "too-short")
+    monkeypatch.setenv("OBNS_AUTH_SECRET", "strong-test-secret-with-at-least-32-chars")
+    monkeypatch.setenv("OBNS_SEARCH_PEPPER", "strong-test-pepper-with-at-least-32-chars")
+    monkeypatch.setenv("OBNS_CORS_ORIGINS", "https://admin.example.test")
+
+    with pytest.raises(RuntimeError, match="at least 12 characters"):
+        config.validate_production_security_config()
+
+
+def test_production_env_rejects_short_auth_secret(monkeypatch):
+    monkeypatch.setenv("OBNS_ENV", "production")
+    monkeypatch.setenv("OBNS_AUTH_PASSWORD", "strong-test-password")
+    monkeypatch.setenv("OBNS_AUTH_SECRET", "short-secret")
+    monkeypatch.setenv("OBNS_SEARCH_PEPPER", "strong-test-pepper-with-at-least-32-chars")
+    monkeypatch.setenv("OBNS_CORS_ORIGINS", "https://admin.example.test")
+
+    with pytest.raises(RuntimeError, match="at least 32 characters"):
+        config.validate_production_security_config()
+
+
+def test_production_env_rejects_short_search_pepper(monkeypatch):
+    monkeypatch.setenv("OBNS_ENV", "production")
+    monkeypatch.setenv("OBNS_AUTH_PASSWORD", "strong-test-password")
+    monkeypatch.setenv("OBNS_AUTH_SECRET", "strong-test-secret-with-at-least-32-chars")
+    monkeypatch.setenv("OBNS_SEARCH_PEPPER", "short-pepper")
+    monkeypatch.setenv("OBNS_CORS_ORIGINS", "https://admin.example.test")
+
+    with pytest.raises(RuntimeError, match="OBNS_SEARCH_PEPPER.*at least 32 characters"):
+        config.validate_production_security_config()
+
+
 def test_production_env_accepts_non_default_security_values(monkeypatch):
     monkeypatch.setenv("OBNS_ENV", "production")
     monkeypatch.setenv("OBNS_AUTH_PASSWORD", "strong-test-password")
-    monkeypatch.setenv("OBNS_AUTH_SECRET", "strong-test-secret")
-    monkeypatch.setenv("OBNS_SEARCH_PEPPER", "strong-test-pepper")
+    monkeypatch.setenv("OBNS_AUTH_SECRET", "strong-test-secret-with-at-least-32-chars")
+    monkeypatch.setenv("OBNS_SEARCH_PEPPER", "strong-test-pepper-with-at-least-32-chars")
     monkeypatch.setenv("OBNS_CORS_ORIGINS", "https://admin.example.test,https://validator.example.test")
 
     config.validate_production_security_config()
+
+
+def test_settings_object_reads_environment_with_pydantic_settings(monkeypatch):
+    monkeypatch.setenv("OBNS_HOST", " 0.0.0.0 ")
+    monkeypatch.setenv("OBNS_PORT", "9000")
+    monkeypatch.setenv("OBNS_RATE_LIMIT_ENABLED", "no")
+    monkeypatch.setenv("OBNS_REGISTRY_DB", "/tmp/obns-test-registry.db")
+
+    settings = config.get_settings()
+
+    assert settings.host == "0.0.0.0"
+    assert settings.port == 9000
+    assert settings.rate_limit_enabled is False
+    assert settings.registry_db.as_posix() == "/tmp/obns-test-registry.db"
 
 
 def test_upload_limits_can_be_overridden(monkeypatch):
