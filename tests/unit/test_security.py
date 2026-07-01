@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import asyncio
+
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+import app.main as main_module
 from app.baker import bake_badge_from_bytes
 from app.main import app
 from app.security import SSRFProtectionError, validate_public_http_url
@@ -77,6 +81,49 @@ def test_verify_online_refuse_url_locale():
     assert response.status_code == 200
     assert response.json()["valid"] is False
     assert response.json()["error"] == "Impossible de récupérer une assertion valide depuis cette URL"
+
+
+def test_lifespan_manage_shared_http_client():
+    with TestClient(app):
+        shared_client = app.state.http_client
+        assert isinstance(shared_client, httpx.AsyncClient)
+        assert shared_client.timeout.connect == 10.0
+        assert shared_client.follow_redirects is False
+        assert shared_client.is_closed is False
+
+    assert shared_client.is_closed is True
+
+
+def test_fetch_url_reuse_shared_http_client(monkeypatch):
+    def fake_getaddrinfo(*args, **kwargs):
+        return [(None, None, None, None, ("93.184.216.34", 443))]
+
+    calls: list[str] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        return httpx.Response(200, json={"type": "Assertion", "id": "https://issuer.example.org/assertions/1"})
+
+    async def run_check() -> dict:
+        shared_client = httpx.AsyncClient(
+            transport=httpx.MockTransport(handler),
+            timeout=httpx.Timeout(10.0),
+            follow_redirects=False,
+        )
+        app.state.http_client = shared_client
+        try:
+            result = await main_module._fetch_url("https://issuer.example.org/assertions/1")
+            assert main_module._get_http_client() is shared_client
+            return result or {}
+        finally:
+            await shared_client.aclose()
+
+    monkeypatch.setattr("socket.getaddrinfo", fake_getaddrinfo)
+
+    result = asyncio.run(run_check())
+
+    assert result["type"] == "Assertion"
+    assert calls == ["https://issuer.example.org/assertions/1"]
 
 
 def test_public_assets_refuse_path_traversal():

@@ -45,7 +45,15 @@ async def lifespan(app: FastAPI):
 
     init_db_schema()
     import_assertions_from_directory(ISSUED_DIR)
-    yield
+    app.state.http_client = httpx.AsyncClient(
+        timeout=httpx.Timeout(10.0),
+        limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+        follow_redirects=False,
+    )
+    try:
+        yield
+    finally:
+        await app.state.http_client.aclose()
 
 
 app = FastAPI(title="Badge 83", lifespan=lifespan)
@@ -859,6 +867,30 @@ def _list_badge_records() -> list[dict[str, Any]]:
     ISSUED_DIR.mkdir(parents=True, exist_ok=True)
     BAKED_DIR.mkdir(parents=True, exist_ok=True)
 
+    try:
+        from app.database import close_connection, get_all_assertions, init_db_schema
+
+        conn = init_db_schema()
+        try:
+            registry_rows = get_all_assertions(conn)
+        finally:
+            close_connection(conn)
+    except Exception:
+        registry_rows = []
+
+    if registry_rows:
+        records = []
+        for row in registry_rows:
+            assertion_id = str(row.get("assertion_id") or "")
+            assertion = row.get("assertion_data") if isinstance(row.get("assertion_data"), dict) else None
+            if not assertion_id or assertion is None:
+                continue
+            record = _collect_badge_record(assertion_id, assertion, include_statuses=False)
+            if record:
+                records.append(record)
+        records.sort(key=lambda item: item.get("issued_on") or "", reverse=True)
+        return records
+
     assertion_ids = {path.stem for path in ISSUED_DIR.glob("*.json")}
     assertion_ids.update(path.stem for path in BAKED_DIR.glob("*.png"))
 
@@ -946,28 +978,44 @@ app.include_router(
 # Vérification en ligne — résoudre les URLs publiques et valider la chaîne complète
 # ---------------------------------------------------------------------------
 
+def _get_http_client() -> httpx.AsyncClient:
+    """Return the shared application HTTP client, creating a fallback for direct unit calls."""
+
+    client = getattr(app.state, "http_client", None)
+    if isinstance(client, httpx.AsyncClient) and not client.is_closed:
+        return client
+
+    client = httpx.AsyncClient(
+        timeout=httpx.Timeout(10.0),
+        limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+        follow_redirects=False,
+    )
+    app.state.http_client = client
+    return client
+
+
 async def _fetch_url(url: str) -> dict | None:
     """Récupère une URL publique et retourne le JSON parsé, ou None en cas d'échec."""
     try:
         current_url = validate_public_http_url(url)
         headers = {"Accept": "application/ld+json, application/json;q=0.9, */*;q=0.1"}
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
-            for _ in range(MAX_REMOTE_REDIRECTS + 1):
-                async with client.stream("GET", current_url, headers=headers) as resp:
-                    if resp.is_redirect:
-                        location = resp.headers.get("location")
-                        if not location:
-                            return None
-                        current_url = validate_public_http_url(str(resp.url.join(location)))
-                        continue
-                    if resp.status_code != 200:
+        client = _get_http_client()
+        for _ in range(MAX_REMOTE_REDIRECTS + 1):
+            async with client.stream("GET", current_url, headers=headers) as resp:
+                if resp.is_redirect:
+                    location = resp.headers.get("location")
+                    if not location:
                         return None
-                    content = b""
-                    async for chunk in resp.aiter_bytes():
-                        content += chunk
-                        if len(content) > MAX_REMOTE_JSON_BYTES:
-                            return None
-                    return json.loads(content.decode(resp.encoding or "utf-8"))
+                    current_url = validate_public_http_url(str(resp.url.join(location)))
+                    continue
+                if resp.status_code != 200:
+                    return None
+                content = b""
+                async for chunk in resp.aiter_bytes():
+                    content += chunk
+                    if len(content) > MAX_REMOTE_JSON_BYTES:
+                        return None
+                return json.loads(content.decode(resp.encoding or "utf-8"))
     except (SSRFProtectionError, Exception):
         return None
     return None
