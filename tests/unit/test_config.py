@@ -74,8 +74,32 @@ def test_production_env_rejects_default_search_pepper(monkeypatch):
     monkeypatch.setenv("OBNS_AUTH_PASSWORD", "strong-test-password")
     monkeypatch.setenv("OBNS_AUTH_SECRET", "strong-test-secret")
     monkeypatch.setenv("OBNS_SEARCH_PEPPER", config.DEFAULT_SEARCH_PEPPER)
+    monkeypatch.setenv("OBNS_CORS_ORIGINS", "https://admin.example.test")
 
     with pytest.raises(RuntimeError, match="OBNS_SEARCH_PEPPER"):
+        config.validate_production_security_config()
+
+
+def test_cors_origins_default_to_wildcard_for_development(monkeypatch):
+    monkeypatch.delenv("OBNS_CORS_ORIGINS", raising=False)
+
+    assert config.get_cors_origins() == ["*"]
+
+
+def test_cors_origins_parse_comma_separated_values(monkeypatch):
+    monkeypatch.setenv("OBNS_CORS_ORIGINS", " https://admin.example.test/, https://validator.example.test ")
+
+    assert config.get_cors_origins() == ["https://admin.example.test", "https://validator.example.test"]
+
+
+def test_production_env_rejects_wildcard_cors(monkeypatch):
+    monkeypatch.setenv("OBNS_ENV", "production")
+    monkeypatch.setenv("OBNS_AUTH_PASSWORD", "strong-test-password")
+    monkeypatch.setenv("OBNS_AUTH_SECRET", "strong-test-secret")
+    monkeypatch.setenv("OBNS_SEARCH_PEPPER", "strong-test-pepper")
+    monkeypatch.setenv("OBNS_CORS_ORIGINS", "*")
+
+    with pytest.raises(RuntimeError, match="OBNS_CORS_ORIGINS"):
         config.validate_production_security_config()
 
 
@@ -84,6 +108,7 @@ def test_production_env_accepts_non_default_security_values(monkeypatch):
     monkeypatch.setenv("OBNS_AUTH_PASSWORD", "strong-test-password")
     monkeypatch.setenv("OBNS_AUTH_SECRET", "strong-test-secret")
     monkeypatch.setenv("OBNS_SEARCH_PEPPER", "strong-test-pepper")
+    monkeypatch.setenv("OBNS_CORS_ORIGINS", "https://admin.example.test,https://validator.example.test")
 
     config.validate_production_security_config()
 

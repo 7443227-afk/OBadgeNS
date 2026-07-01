@@ -38,6 +38,7 @@ DEFAULT_EVM_CONFIRMATION_TIMEOUT_SECONDS = 120
 DEFAULT_BLOCKCHAIN_VERIFY_PATH = "/blockchain/verify"
 DEFAULT_LOG_LEVEL = "INFO"
 DEFAULT_LOG_FORMAT = "text"
+DEFAULT_CORS_ORIGINS = "*"
 EVM_ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 PRODUCTION_ENV_VALUES = {"prod", "production"}
 
@@ -107,6 +108,19 @@ def get_log_format() -> str:
     if configured in {"json", "text"}:
         return configured
     return DEFAULT_LOG_FORMAT
+
+
+def get_cors_origins() -> list[str]:
+    """Return allowed CORS origins configured via OBNS_CORS_ORIGINS.
+
+    Development keeps the historical Open Badges validator-friendly wildcard by
+    default. Production must explicitly configure one or more trusted origins and
+    is validated by `validate_production_security_config` below.
+    """
+
+    raw_value = os.environ.get("OBNS_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
+    origins = [origin.strip().rstrip("/") for origin in raw_value.split(",") if origin.strip()]
+    return origins or [DEFAULT_CORS_ORIGINS]
 
 
 def is_production_env() -> bool:
@@ -233,6 +247,8 @@ def validate_production_security_config() -> None:
         raise RuntimeError("OBNS_AUTH_SECRET must be changed in production")
     if get_search_pepper() == DEFAULT_SEARCH_PEPPER:
         raise RuntimeError("OBNS_SEARCH_PEPPER must be changed in production")
+    if "*" in get_cors_origins():
+        raise RuntimeError("OBNS_CORS_ORIGINS must list trusted origins in production")
 
 
 def get_registry_db_path() -> Path:

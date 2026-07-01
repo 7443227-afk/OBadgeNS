@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.templating import Jinja2Templates
 
-from app.config import BAKED_DIR, DATA_BASE, ISSUED_DIR, get_blockchain_verify_base_url, get_evm_chain_id, get_evm_contract_address, get_evm_explorer_tx_url_template, get_public_base_url, validate_production_security_config
+from app.config import BAKED_DIR, DATA_BASE, ISSUED_DIR, get_blockchain_verify_base_url, get_cors_origins, get_evm_chain_id, get_evm_contract_address, get_evm_explorer_tx_url_template, get_public_base_url, validate_production_security_config
 from app.database import import_assertions_from_directory
 from app.issuer import normalize_email, normalize_name, make_search_hash, enregistrer_evenement_audit
 from app.logging_config import RequestLoggingMiddleware, configure_logging
@@ -83,7 +83,7 @@ app.include_router(create_health_router(get_data_dir=lambda: DATA_BASE))
 app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=get_cors_origins(),
     allow_methods=["GET"],
     allow_headers=["*"],
 )
