@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.templating import Jinja2Templates
 
-from app.config import BAKED_DIR, DATA_BASE, ISSUED_DIR, get_blockchain_verify_base_url, get_cors_origins, get_evm_chain_id, get_evm_contract_address, get_evm_explorer_tx_url_template, get_public_base_url, validate_production_security_config
+from app.config import BAKED_DIR, DATA_BASE, ISSUED_DIR, get_blockchain_verify_base_url, get_cors_origins, get_evm_chain_id, get_evm_contract_address, get_evm_explorer_tx_url_template, get_public_base_url, get_rate_limit_enabled, get_rate_limit_login_per_minute, get_rate_limit_remote_verify_per_minute, get_rate_limit_upload_per_minute, validate_production_security_config
 from app.database import import_assertions_from_directory
 from app.issuer import normalize_email, normalize_name, make_search_hash, enregistrer_evenement_audit
 from app.logging_config import RequestLoggingMiddleware, configure_logging
@@ -27,6 +27,7 @@ from app.proofs.repository import ProofRepository
 from app.proofs.revocation_repository import RevocationRepository
 from app.security import AUTH_COOKIE_NAME, MAX_REMOTE_JSON_BYTES, MAX_REMOTE_REDIRECTS, SSRFProtectionError, _make_auth_cookie, require_admin, validate_public_http_url
 from app.qr import credential_hash_to_bytes32_hex, make_blockchain_verification_url
+from app.rate_limit import RateLimitMiddleware, RateLimitRule
 from app.routes.auth import router as auth_router
 from app.routes.admin import create_admin_router
 from app.routes.badge_constructor import router as badge_constructor_router
@@ -81,6 +82,17 @@ app.include_router(create_health_router(get_data_dir=lambda: DATA_BASE))
 # CORS — autoriser les validateurs externes (ex. validator.openbadges.org) à récupérer les ressources
 # ---------------------------------------------------------------------------
 app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(
+    RateLimitMiddleware,
+    enabled=get_rate_limit_enabled(),
+    rules=[
+        RateLimitRule("POST", "/auth/login", get_rate_limit_login_per_minute(), label="admin login"),
+        RateLimitRule("POST", "/verify-online", get_rate_limit_remote_verify_per_minute(), label="remote verification"),
+        RateLimitRule("POST", "/verify-baked", get_rate_limit_upload_per_minute(), label="PNG verification upload"),
+        RateLimitRule("POST", "/issue-baked", get_rate_limit_upload_per_minute(), label="badge issuing upload"),
+        RateLimitRule("POST", "/api/verify-desk/png", get_rate_limit_upload_per_minute(), label="verification desk upload"),
+    ],
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_cors_origins(),

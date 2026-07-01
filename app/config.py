@@ -39,6 +39,10 @@ DEFAULT_BLOCKCHAIN_VERIFY_PATH = "/blockchain/verify"
 DEFAULT_LOG_LEVEL = "INFO"
 DEFAULT_LOG_FORMAT = "text"
 DEFAULT_CORS_ORIGINS = "*"
+DEFAULT_RATE_LIMIT_ENABLED = "true"
+DEFAULT_RATE_LIMIT_LOGIN_PER_MINUTE = 10
+DEFAULT_RATE_LIMIT_UPLOAD_PER_MINUTE = 20
+DEFAULT_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE = 30
 EVM_ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 PRODUCTION_ENV_VALUES = {"prod", "production"}
 
@@ -121,6 +125,29 @@ def get_cors_origins() -> list[str]:
     raw_value = os.environ.get("OBNS_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
     origins = [origin.strip().rstrip("/") for origin in raw_value.split(",") if origin.strip()]
     return origins or [DEFAULT_CORS_ORIGINS]
+
+
+def _get_bool_env(name: str, default: str = "false") -> bool:
+    raw_value = os.environ.get(name, default).strip().lower()
+    return raw_value in {"1", "true", "yes", "oui", "on"}
+
+
+def get_rate_limit_enabled() -> bool:
+    """Return whether in-memory application rate limiting is enabled."""
+
+    return _get_bool_env("OBNS_RATE_LIMIT_ENABLED", DEFAULT_RATE_LIMIT_ENABLED)
+
+
+def get_rate_limit_login_per_minute() -> int:
+    return max(1, _get_int_env("OBNS_RATE_LIMIT_LOGIN_PER_MINUTE", DEFAULT_RATE_LIMIT_LOGIN_PER_MINUTE))
+
+
+def get_rate_limit_upload_per_minute() -> int:
+    return max(1, _get_int_env("OBNS_RATE_LIMIT_UPLOAD_PER_MINUTE", DEFAULT_RATE_LIMIT_UPLOAD_PER_MINUTE))
+
+
+def get_rate_limit_remote_verify_per_minute() -> int:
+    return max(1, _get_int_env("OBNS_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE", DEFAULT_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE))
 
 
 def is_production_env() -> bool:

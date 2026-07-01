@@ -92,6 +92,39 @@ def test_cors_origins_parse_comma_separated_values(monkeypatch):
     assert config.get_cors_origins() == ["https://admin.example.test", "https://validator.example.test"]
 
 
+def test_rate_limit_config_defaults_and_overrides(monkeypatch):
+    monkeypatch.delenv("OBNS_RATE_LIMIT_ENABLED", raising=False)
+    monkeypatch.delenv("OBNS_RATE_LIMIT_LOGIN_PER_MINUTE", raising=False)
+    monkeypatch.delenv("OBNS_RATE_LIMIT_UPLOAD_PER_MINUTE", raising=False)
+    monkeypatch.delenv("OBNS_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE", raising=False)
+
+    assert config.get_rate_limit_enabled() is True
+    assert config.get_rate_limit_login_per_minute() == config.DEFAULT_RATE_LIMIT_LOGIN_PER_MINUTE
+    assert config.get_rate_limit_upload_per_minute() == config.DEFAULT_RATE_LIMIT_UPLOAD_PER_MINUTE
+    assert config.get_rate_limit_remote_verify_per_minute() == config.DEFAULT_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE
+
+    monkeypatch.setenv("OBNS_RATE_LIMIT_ENABLED", "false")
+    monkeypatch.setenv("OBNS_RATE_LIMIT_LOGIN_PER_MINUTE", "2")
+    monkeypatch.setenv("OBNS_RATE_LIMIT_UPLOAD_PER_MINUTE", "3")
+    monkeypatch.setenv("OBNS_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE", "4")
+
+    assert config.get_rate_limit_enabled() is False
+    assert config.get_rate_limit_login_per_minute() == 2
+    assert config.get_rate_limit_upload_per_minute() == 3
+    assert config.get_rate_limit_remote_verify_per_minute() == 4
+
+
+def test_rate_limit_config_clamps_invalid_limits(monkeypatch):
+    monkeypatch.setenv("OBNS_RATE_LIMIT_LOGIN_PER_MINUTE", "0")
+    monkeypatch.setenv("OBNS_RATE_LIMIT_UPLOAD_PER_MINUTE", "-5")
+    monkeypatch.setenv("OBNS_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE", "not-an-int")
+
+    assert config.get_rate_limit_login_per_minute() == 1
+    assert config.get_rate_limit_upload_per_minute() == 1
+    assert config.get_rate_limit_remote_verify_per_minute() == config.DEFAULT_RATE_LIMIT_REMOTE_VERIFY_PER_MINUTE
+
+
+
 def test_production_env_rejects_wildcard_cors(monkeypatch):
     monkeypatch.setenv("OBNS_ENV", "production")
     monkeypatch.setenv("OBNS_AUTH_PASSWORD", "strong-test-password")
