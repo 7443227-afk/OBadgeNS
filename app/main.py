@@ -16,6 +16,7 @@ from fastapi.templating import Jinja2Templates
 from app.config import BAKED_DIR, DATA_BASE, ISSUED_DIR, get_blockchain_verify_base_url, get_evm_chain_id, get_evm_contract_address, get_evm_explorer_tx_url_template, get_public_base_url, validate_production_security_config
 from app.database import import_assertions_from_directory
 from app.issuer import normalize_email, normalize_name, make_search_hash, enregistrer_evenement_audit
+from app.logging_config import RequestLoggingMiddleware, configure_logging
 from app.openbadges_checks import check_assertion
 from app.proofs import HashService
 from app.proofs.anchoring_repository import AnchoringRepository
@@ -35,6 +36,9 @@ from app.routes.public import create_console_router, create_openbadges_router, c
 from app.routes.verify_pages import create_verify_pages_router
 from app.services.verification_view_service import format_display_date as _format_display_date
 from app.services.verification_view_service import mask_email as _mask_email
+
+
+configure_logging()
 
 
 @asynccontextmanager
@@ -76,6 +80,7 @@ app.include_router(create_health_router(get_data_dir=lambda: DATA_BASE))
 # ---------------------------------------------------------------------------
 # CORS — autoriser les validateurs externes (ex. validator.openbadges.org) à récupérer les ressources
 # ---------------------------------------------------------------------------
+app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

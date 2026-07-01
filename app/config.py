@@ -36,6 +36,8 @@ DEFAULT_ANCHORING_PROVIDER = "mock"
 DEFAULT_EVM_NETWORK_LABEL = "hardhat-local"
 DEFAULT_EVM_CONFIRMATION_TIMEOUT_SECONDS = 120
 DEFAULT_BLOCKCHAIN_VERIFY_PATH = "/blockchain/verify"
+DEFAULT_LOG_LEVEL = "INFO"
+DEFAULT_LOG_FORMAT = "text"
 EVM_ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 PRODUCTION_ENV_VALUES = {"prod", "production"}
 
@@ -94,6 +96,17 @@ def get_embed_admin_recipient() -> bool:
 
 def get_obns_env() -> str:
     return os.environ.get("OBNS_ENV", "development").strip().lower() or "development"
+
+
+def get_log_level() -> str:
+    return os.environ.get("OBNS_LOG_LEVEL", DEFAULT_LOG_LEVEL).strip().upper() or DEFAULT_LOG_LEVEL
+
+
+def get_log_format() -> str:
+    configured = os.environ.get("OBNS_LOG_FORMAT", DEFAULT_LOG_FORMAT).strip().lower() or DEFAULT_LOG_FORMAT
+    if configured in {"json", "text"}:
+        return configured
+    return DEFAULT_LOG_FORMAT
 
 
 def is_production_env() -> bool:
