@@ -42,6 +42,25 @@ from app.services.verification_view_service import mask_email as _mask_email
 configure_logging()
 
 
+def _create_http_client() -> httpx.AsyncClient:
+    """Create the shared outbound HTTP client used for remote verification."""
+
+    return httpx.AsyncClient(
+        timeout=httpx.Timeout(10.0),
+        limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+        follow_redirects=False,
+    )
+
+
+async def _close_http_client(app: FastAPI) -> None:
+    """Gracefully close the shared outbound HTTP client if it was initialized."""
+
+    client = getattr(app.state, "http_client", None)
+    if isinstance(client, httpx.AsyncClient) and not client.is_closed:
+        await client.aclose()
+    app.state.http_client = None
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     validate_production_security_config()
@@ -51,15 +70,11 @@ async def lifespan(app: FastAPI):
 
     init_db_schema()
     import_assertions_from_directory(ISSUED_DIR)
-    app.state.http_client = httpx.AsyncClient(
-        timeout=httpx.Timeout(10.0),
-        limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
-        follow_redirects=False,
-    )
+    app.state.http_client = _create_http_client()
     try:
         yield
     finally:
-        await app.state.http_client.aclose()
+        await _close_http_client(app)
 
 
 app = FastAPI(title="Badge 83", lifespan=lifespan)
@@ -1004,11 +1019,7 @@ def _get_http_client() -> httpx.AsyncClient:
     if isinstance(client, httpx.AsyncClient) and not client.is_closed:
         return client
 
-    client = httpx.AsyncClient(
-        timeout=httpx.Timeout(10.0),
-        limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
-        follow_redirects=False,
-    )
+    client = _create_http_client()
     app.state.http_client = client
     return client
 

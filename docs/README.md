@@ -20,6 +20,7 @@ Ce dossier contient uniquement la documentation finale conservée dans Git pour 
 | [`revocation-model.md`](revocation-model.md) | Développeur, administrateur technique | Modèle de révocation locale et affichage public contrôlé. |
 | [`blockchain-anchoring.md`](blockchain-anchoring.md) | Développeur, architecte | Preuve locale par hash, audit, providers d'ancrage et modèle fonctionnel. |
 | [`blockchain-evm-anchoring.md`](blockchain-evm-anchoring.md) | Développeur blockchain | Configuration EVM, contrat `OBadgeNSRegistry`, scripts Hardhat et vérification externe. |
+| [`production-deployment.md`](production-deployment.md) | DevOps, administrateur technique | Hypothèses de déploiement production, secrets requis, shutdown et contrôles opérationnels. |
 
 ## Règles de maintien
 

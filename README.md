@@ -233,6 +233,8 @@ Internet -> Nginx HTTPS -> OBadgeNS FastAPI -> runtime-data
 
 Le reverse proxy laisse publics les endpoints nécessaires à la vérification Open Badges et protège les routes opérateur via `auth_request`. Les routes sensibles restent également protégées côté FastAPI.
 
+Production assumptions and required safety settings are documented in [`docs/production-deployment.md`](docs/production-deployment.md).
+
 ## Sécurité et confidentialité
 
 - Ne jamais committer `.env`, `obns.env`, `runtime-data/`, `data/issued/`, `data/baked/`, `data/registry.db`, certificats TLS, logs ou sauvegardes.
