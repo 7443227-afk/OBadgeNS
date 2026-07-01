@@ -90,75 +90,75 @@ OBadgeNS/
 ├── app/                         # Application FastAPI
 │   ├── main.py                  # FastAPI app setup, public/admin APIs, HostedBadge
 │   ├── issuer.py                # Émission d'assertions et PNG baked
-│   ├── verifier.py              # Vérification JSON/PNG
-│   ├── baker.py                 # Injection/extraction du chunk PNG openbadges
-│   ├── database.py              # Registre SQLite et schéma local
-│   ├── proofs/                  # Preuves, audit, révocation, ancrage
-│   └── routes/badge_constructor # Constructeur et émission groupée
-├── blockchain/                  # Smart contracts Hardhat optionnels
-├── data/                        # Templates publics et assets de référence
-├── docker/                      # Entrypoint, setup et Nginx production
-├── docs/                        # Documentation finale maintenue
-├── templates/                   # Pages HTML
-├── tests/                       # Tests unitaires Python
+│   ├── verifier.py              # JSON/PNG verification
+│   ├── baker.py                 # OpenBadges PNG chunk injection/extraction
+│   ├── database.py              # SQLite registry and local schema
+│   ├── proofs/                  # Proofs, audit, revocation, anchoring
+│   └── routes/badge_constructor # Constructor and batch issuance
+├── blockchain/                  # Optional Hardhat smart contracts
+├── data/                        # Public templates and reference assets
+├── docker/                      # Entrypoint, setup and Nginx production
+├── docs/                        # Documentation
+├── templates/                   # HTML pages
+├── tests/                       # Python unit tests
 ├── docker-compose.yml           # Docker local
 ├── docker-compose.prod.yml      # Docker production avec Nginx
 ├── obns.env.example          # Exemple de configuration shell
-├── requirements.txt             # Dépendances applicatives
-├── requirements-blockchain.txt  # Dépendances EVM optionnelles
+├── requirements.txt             # App dependencies
+├── requirements-blockchain.txt  # Optional EVM dependencies
 └── obns.sh                   # Script local de gestion serveur
 ```
 
 Runtime directories and files (`data/issued/`, `data/baked/`, `data/registry.db`, `runtime-data/`, `.env`, `obns.env`, certificates, logs) must not be committed.
 
-## Documentation maintenue
+## Documentation
 
-L'index complet est disponible dans [`docs/README.md`](docs/README.md).
+The full index is available in [`docs/README.md`](docs/README.md).
 
-Documents principaux :
+Main documents:
 
-- [`docs/operator-guide.md`](docs/operator-guide.md) — guide opérateur.
-- [`docs/guide-edition-modele-constructeur.md`](docs/guide-edition-modele-constructeur.md) — constructeur de modèles.
-- [`docs/guide-emission-groupee-csv.md`](docs/guide-emission-groupee-csv.md) — émission groupée CSV/XLSX.
-- [`docs/verification-desk.md`](docs/verification-desk.md) — bureau de vérification.
-- [`docs/technical-baking-verification.md`](docs/technical-baking-verification.md) — baking PNG et vérification Open Badges.
-- [`docs/blockchain-anchoring.md`](docs/blockchain-anchoring.md) — preuves locales et modèle d'ancrage.
-- [`docs/blockchain-evm-anchoring.md`](docs/blockchain-evm-anchoring.md) — ancrage EVM.
-- [`docs/revocation-model.md`](docs/revocation-model.md) — révocation locale.
-- [`docs/openbadges-validator-keys-reference.md`](docs/openbadges-validator-keys-reference.md) — référence de compatibilité Open Badges.
+- [`docs/operator-guide.md`](docs/operator-guide.md) — operator guide.
+- [`docs/guide-edition-modele-constructeur.md`](docs/guide-edition-modele-constructeur.md) — badge constructor guide.
+- [`docs/guide-emission-groupee-csv.md`](docs/guide-emission-groupee-csv.md) — CSV/XLSX batch issuance guide.
+- [`docs/verification-desk.md`](docs/verification-desk.md) — verification desk.
+- [`docs/technical-baking-verification.md`](docs/technical-baking-verification.md) — PNG baking and Open Badges verification.
+- [`docs/blockchain-anchoring.md`](docs/blockchain-anchoring.md) — local proofs and anchoring model.
+- [`docs/blockchain-evm-anchoring.md`](docs/blockchain-evm-anchoring.md) — EVM anchoring.
+- [`docs/revocation-model.md`](docs/revocation-model.md) — local revocation.
+- [`docs/openbadges-validator-keys-reference.md`](docs/openbadges-validator-keys-reference.md) — Open Badges compatibility reference.
 
-Les notes de travail, plans, rapports, brouillons et documents historiques non publiables doivent rester hors Git, par exemple dans `local-notes/`.
+Working notes, plans, drafts and historical documents must stay out of Git, for example in `local-notes/`.
 
-## Prérequis
+## Prerequisites
 
-- Python 3 avec `venv` et `pip`.
-- Docker et Docker Compose pour l'exploitation conteneurisée.
-- Node.js/npm uniquement pour les contrats dans `blockchain/`.
+- Python 3 with `venv` and `pip`.
+- Docker and Docker Compose for containerized deployment.
+- Node.js/npm only for contracts in `blockchain/`.
 
-## Installation locale avec virtualenv
+## Local installation with virtualenv
 
-Depuis la racine du projet :
+From the project root:
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-Lancer ensuite l'application depuis la racine du projet :
+Then run the app from the project root:
 
 ```bash
 cd OBadgeNS
 cp obns.env.example obns.env
-# éditer obns.env avant une émission réelle
+# edit obns.env before real issuance
 ./obns.sh start
 ./obns.sh status
 ./obns.sh logs
 ./obns.sh stop
 ```
 
-Le script `obns.sh` charge `obns.env` si le fichier existe, utilise le virtualenv local du projet et démarre Uvicorn.
+The `obns.sh` script loads `obns.env` if present, uses the local virtualenv and starts Uvicorn.
 
-Lancement manuel équivalent :
+Equivalent manual launch:
 
 ```bash
 cd OBadgeNS
@@ -166,47 +166,47 @@ OBNS_BASE_URL=http://127.0.0.1:8000 \
 .venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-## Configuration essentielle
+## Essential configuration
 
-Variables principales :
+Main variables:
 
 ```text
 OBNS_HOST=0.0.0.0
 OBNS_PORT=8000
-OBNS_BASE_URL=https://votre-domaine.example
-OBNS_REGISTRY_DB=/chemin/vers/registry.db
+OBNS_BASE_URL=https://your-domain.example
+OBNS_REGISTRY_DB=/path/to/registry.db
 OBNS_ENV=development|production
 OBNS_AUTH_USERNAME=admin83
-OBNS_AUTH_PASSWORD=<secret fort>
-OBNS_AUTH_SECRET=<secret fort>
-OBNS_SEARCH_PEPPER=<secret stable>
+OBNS_AUTH_PASSWORD=<strong secret>
+OBNS_AUTH_SECRET=<strong secret>
+OBNS_SEARCH_PEPPER=<stable secret>
 OBNS_EMBED_ADMIN_RECIPIENT=false
 OBNS_MAX_PNG_UPLOAD_BYTES=52428800
 OBNS_MAX_CSV_UPLOAD_BYTES=10485760
 OBNS_MAX_IMAGE_PIXELS=50000000
 ```
 
-`OBNS_BASE_URL` est critique : cette URL est inscrite dans les assertions, les HostedBadges et les QR codes. Elle doit être définie avant toute émission réelle.
+`OBNS_BASE_URL` is critical: this URL is embedded in assertions, HostedBadges and QR codes. It must be set before any real issuance.
 
-En production (`OBNS_ENV=production` ou `prod`), l'application refuse les secrets faibles de développement.
+In production (`OBNS_ENV=production` or `prod`), the app rejects weak development secrets.
 
 ## Docker
 
-### Démonstration locale
+### Local demo
 
-Depuis la racine du projet :
+From the project root:
 
 ```bash
 cp .env.docker.example .env
-# éditer .env si nécessaire
+# edit .env if needed
 docker compose up -d --build
 ```
 
-Application : `http://localhost:8000`.
+App: `http://localhost:8000`.
 
-Les données générées sont persistées dans `runtime-data/`, monté dans le conteneur en `/app/data`.
+Generated data is persisted in `runtime-data/`, mounted in the container at `/app/data`.
 
-Commandes utiles :
+Useful commands:
 
 ```bash
 docker compose ps
@@ -214,105 +214,105 @@ docker compose logs -f obns
 docker compose down
 ```
 
-### Production HTTPS avec Nginx
+### Production HTTPS with Nginx
 
-Depuis la racine du projet :
+From the project root:
 
 ```bash
 cp .env.production.example .env
-# éditer .env : domaine, OBNS_BASE_URL, secrets forts
-# placer les certificats dans docker/nginx/certs/fullchain.pem et privkey.pem
+# edit .env: domain, OBNS_BASE_URL, strong secrets
+# place certificates in docker/nginx/certs/fullchain.pem and privkey.pem
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-Architecture recommandée :
+Recommended architecture:
 
 ```text
 Internet -> Nginx HTTPS -> OBadgeNS FastAPI -> runtime-data
 ```
 
-Le reverse proxy laisse publics les endpoints nécessaires à la vérification Open Badges et protège les routes opérateur via `auth_request`. Les routes sensibles restent également protégées côté FastAPI.
+The reverse proxy keeps verification endpoints public and protects operator routes via `auth_request`. Sensitive routes are also protected server-side by FastAPI.
 
 Production assumptions and required safety settings are documented in [`docs/production-deployment.md`](docs/production-deployment.md).
 
-## Sécurité et confidentialité
+## Security and privacy
 
-- Ne jamais committer `.env`, `obns.env`, `runtime-data/`, `data/issued/`, `data/baked/`, `data/registry.db`, certificats TLS, logs ou sauvegardes.
-- Générer des valeurs fortes pour `OBNS_AUTH_PASSWORD`, `OBNS_AUTH_SECRET` et `OBNS_SEARCH_PEPPER`.
-- Sauvegarder hors Git `.env`/`obns.env`, `runtime-data/` ou `data/registry.db`, les assertions et les PNG baked.
-- Par défaut, l'email complet n'est pas inscrit dans l'assertion publique ni dans le PNG baked (`OBNS_EMBED_ADMIN_RECIPIENT=false`).
-- Le registre SQLite local peut contenir des données personnelles administratives : il doit être protégé et sauvegardé comme donnée sensible.
-- Aucune donnée personnelle n'est envoyée on-chain par le provider EVM ; seul un hash opaque est transmis.
+- Never commit `.env`, `obns.env`, `runtime-data/`, `data/issued/`, `data/baked/`, `data/registry.db`, TLS certificates, logs or backups.
+- Generate strong values for `OBNS_AUTH_PASSWORD`, `OBNS_AUTH_SECRET` and `OBNS_SEARCH_PEPPER`.
+- Keep `.env`/`obns.env`, `runtime-data/` or `data/registry.db`, assertions and baked PNGs out of Git.
+- By default, the full email is not embedded in the public assertion or baked PNG (`OBNS_EMBED_ADMIN_RECIPIENT=false`).
+- The local SQLite registry may contain administrative personal data: it must be protected and backed up as sensitive data.
+- No personal data is sent on-chain by the EVM provider; only an opaque hash is transmitted.
 
-## Endpoints principaux
+## Main endpoints
 
-### Publics
+### Public
 
-| Endpoint | Rôle |
+| Endpoint | Role |
 | --- | --- |
-| `GET /issuers/main` | Profil public de l'émetteur OBadgeNS. |
-| `GET /badges/blockchain-foundations` | BadgeClass public. |
-| `GET /assertions/{id}` | Assertion Open Badges hébergée. |
-| `GET /assets/{asset}` | Assets publics. |
-| `GET /verify/{id}` ou `GET /verify?badge_id=...` | Vérification JSON par identifiant. |
-| `GET /verify/badge/{id}` | Page humaine de vérification. |
-| `GET /verify/qr/{id}` | Page mobile publique pour QR. |
-| `POST /verify-baked` | Vérification d'un PNG baked uploadé. |
-| `POST /verify-online` | Vérification distante contrôlée d'une assertion publique. |
+| `GET /issuers/main` | Public OBadgeNS issuer profile. |
+| `GET /badges/blockchain-foundations` | Public BadgeClass. |
+| `GET /assertions/{id}` | Hosted Open Badges assertion. |
+| `GET /assets/{asset}` | Public assets. |
+| `GET /verify/{id}` or `GET /verify?badge_id=...` | JSON verification by ID. |
+| `GET /verify/badge/{id}` | Human-readable verification page. |
+| `GET /verify/qr/{id}` | Public mobile QR verification page. |
+| `POST /verify-baked` | Uploaded baked PNG verification. |
+| `POST /verify-online` | Controlled remote assertion verification. |
 
-### Opérateur / administrateur
+### Operator / admin
 
-Ces routes nécessitent une session administrateur :
+These routes require an admin session:
 
-| Endpoint | Rôle |
+| Endpoint | Role |
 | --- | --- |
-| `GET /` | Console d'administration. |
-| `POST /issue` | Émission JSON. |
-| `POST /issue-baked` | Émission PNG baked. |
-| `GET /verify-desk` | Bureau de vérification. |
-| `GET /api/dashboard/stats` | Statistiques locales. |
-| `GET /api/badges` / `GET /api/badges/search` | Consultation et recherche. |
-| `GET/PUT/DELETE /api/badges/{id}` | Administration d'un badge. |
-| `GET /api/badges/{id}/proof` | Preuve locale. |
-| `POST /api/badges/{id}/revoke` | Révocation locale. |
-| `POST /api/badges/{id}/anchor` | Ancrage optionnel. |
-| `GET /api/badges/{id}/audit` | Journal d'audit. |
-| `GET/POST/PUT/DELETE /badge-constructor/...` | Constructeur, modèles et émission groupée. |
+| `GET /` | Admin console. |
+| `POST /issue` | JSON issuance. |
+| `POST /issue-baked` | Baked PNG issuance. |
+| `GET /verify-desk` | Verification desk. |
+| `GET /api/dashboard/stats` | Local statistics. |
+| `GET /api/badges` / `GET /api/badges/search` | Browse and search. |
+| `GET/PUT/DELETE /api/badges/{id}` | Badge administration. |
+| `GET /api/badges/{id}/proof` | Local proof. |
+| `POST /api/badges/{id}/revoke` | Local revocation. |
+| `POST /api/badges/{id}/anchor` | Optional anchoring. |
+| `GET /api/badges/{id}/audit` | Audit trail. |
+| `GET/POST/PUT/DELETE /badge-constructor/...` | Constructor, templates and batch issuance. |
 
-## Open Badges implémenté
+## Open Badges implementation
 
-OBadgeNS produit des badges de type **HostedBadge** Open Badges 2.0 :
+OBadgeNS produces **HostedBadge** type Open Badges 2.0 credentials:
 
-- `Issuer` public résolu via `/issuers/main`.
-- `BadgeClass` public résolu via `/badges/blockchain-foundations`.
-- `Assertion` publique résolue via `/assertions/{uuid}`.
-- `recipient.identity` hashé au format `sha256$...`.
-- `verification.type=HostedBadge` avec URL publique de l'assertion.
-- Métadonnées utiles : `@language`, `expires`, `evidence`, `tags`, `alignment` selon les templates.
+- `Issuer` publicly resolved at `/issuers/main`.
+- `BadgeClass` publicly resolved at `/badges/blockchain-foundations`.
+- `Assertion` publicly resolved at `/assertions/{uuid}`.
+- `recipient.identity` hashed as `sha256$...`.
+- `verification.type=HostedBadge` with public assertion URL.
+- Useful metadata: `@language`, `expires`, `evidence`, `tags`, `alignment` per template.
 
-Les assertions JSON dans `data/issued/` restent la source canonique. Le registre SQLite est un index administratif et technique.
+JSON assertions in `data/issued/` remain the canonical source. The SQLite registry is an administrative and technical index.
 
-## PNG baked, QR et vérification
+## Baked PNG, QR and verification
 
-Le baking injecte l'assertion JSON dans un chunk PNG `tEXt` dont le mot-clé est `openbadges`. Le QR visible est ajouté séparément à l'image et pointe vers :
+Baking injects the JSON assertion into a PNG `tEXt` chunk with keyword `openbadges`. The visible QR code points to:
 
 ```text
 <OBNS_BASE_URL>/verify/qr/<assertion_id>
 ```
 
-La vérification d'un PNG baked extrait le chunk `openbadges`. La vérification publique par QR s'appuie sur le registre local, la révocation et la preuve locale si disponibles.
+Baked PNG verification extracts the `openbadges` chunk. Public QR verification uses the local registry, revocation and local proof when available.
 
-## Preuves, révocation et blockchain
+## Proofs, revocation and blockchain
 
-Chaque badge émis peut disposer d'une preuve locale :
+Each issued badge can have a local proof:
 
 ```text
-Assertion Open Badges -> payload canonique -> SHA-256 -> credential_proofs
+Open Badges Assertion -> canonical payload -> SHA-256 -> credential_proofs
 ```
 
-États publics possibles : `matches`, `mismatch`, `missing`, `unavailable`.
+Possible public states: `matches`, `mismatch`, `missing`, `unavailable`.
 
-L'ancrage blockchain est optionnel :
+Blockchain anchoring is optional:
 
 ```text
 OBNS_ANCHORING_PROVIDER=mock|evm
@@ -350,19 +350,19 @@ npm run deploy:registry:sepolia
 
 ## Tests
 
-Depuis la racine de l'espace de travail :
+From the workspace root:
 
 ```bash
 .venv/bin/python -m pytest obns/tests -q
 ```
 
-Depuis la racine du projet avec le virtualenv activé :
+From the project root with virtualenv activated:
 
 ```bash
 pytest tests -q
 ```
 
-Tests blockchain :
+Blockchain tests:
 
 ```bash
 cd blockchain
@@ -371,8 +371,8 @@ npm test
 
 ## Attribution
 
-OBadgeNS est un projet développé pour OBadgeNS.
+OBadgeNS is a project developed for OBadgeNS.
 
-Conception fonctionnelle, développement logiciel, documentation technique et intégration : © 2026 Nikolay Semin. Tous droits réservés.
+Functional design, software development, technical documentation and integration: © 2026 Nikolay Semin. All rights reserved.
 
-La réutilisation du code, de la documentation ou des éléments de conception doit conserver cette mention d'attribution, sauf autorisation écrite préalable.
+Reuse of code, documentation or design elements must retain this attribution notice unless prior written authorization is obtained.
