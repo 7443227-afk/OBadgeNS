@@ -543,20 +543,21 @@ def import_assertions_from_directory(directory: str | Path, db_path: str | Path 
     imported = 0
     skipped = 0
     try:
-        for json_path in sorted(source_dir.glob("*.json")):
-            try:
-                assertion = json.loads(json_path.read_text(encoding="utf-8"))
-            except Exception:
-                skipped += 1
-                continue
+        with transaction(conn):
+            for json_path in sorted(source_dir.glob("*.json")):
+                try:
+                    assertion = json.loads(json_path.read_text(encoding="utf-8"))
+                except Exception:
+                    skipped += 1
+                    continue
 
-            assertion_id = json_path.stem
-            if isinstance(assertion.get("id"), str) and assertion.get("id"):
-                assertion_id = assertion["id"].rstrip("/").split("/")[-1]
+                assertion_id = json_path.stem
+                if isinstance(assertion.get("id"), str) and assertion.get("id"):
+                    assertion_id = assertion["id"].rstrip("/").split("/")[-1]
 
-            payload = build_registry_record(assertion_id, assertion)
-            upsert_assertion(conn, payload)
-            imported += 1
+                payload = build_registry_record(assertion_id, assertion)
+                assertions_repository.upsert_assertion(conn, payload)
+                imported += 1
     finally:
         close_connection(conn)
 
