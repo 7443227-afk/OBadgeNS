@@ -87,9 +87,9 @@ Apache License 2.0. See [`LICENSE`](LICENSE).
 
 ```text
 OBadgeNS/
-├── app/                         # Application FastAPI
+├── app/                         # FastAPI application
 │   ├── main.py                  # FastAPI app setup, public/admin APIs, HostedBadge
-│   ├── issuer.py                # Émission d'assertions et PNG baked
+│   ├── issuer.py                # Assertion and baked PNG issuance
 │   ├── verifier.py              # JSON/PNG verification
 │   ├── baker.py                 # OpenBadges PNG chunk injection/extraction
 │   ├── database.py              # SQLite registry and local schema
@@ -102,11 +102,11 @@ OBadgeNS/
 ├── templates/                   # HTML pages
 ├── tests/                       # Python unit tests
 ├── docker-compose.yml           # Docker local
-├── docker-compose.prod.yml      # Docker production avec Nginx
-├── obns.env.example          # Exemple de configuration shell
+├── docker-compose.prod.yml      # Docker production with Nginx
+├── obns.env.example          # Example shell configuration
 ├── requirements.txt             # App dependencies
 ├── requirements-blockchain.txt  # Optional EVM dependencies
-└── obns.sh                   # Script local de gestion serveur
+└── obns.sh                   # Local server management script
 ```
 
 Runtime directories and files (`data/issued/`, `data/baked/`, `data/registry.db`, `runtime-data/`, `.env`, `obns.env`, certificates, logs) must not be committed.
@@ -318,13 +318,13 @@ Blockchain anchoring is optional:
 OBNS_ANCHORING_PROVIDER=mock|evm
 ```
 
-Pour EVM :
+For EVM:
 
 ```bash
 pip install -r requirements-blockchain.txt
 ```
 
-Puis configurer localement, sans committer de secrets :
+Then configure locally without committing secrets:
 
 ```text
 OBNS_EVM_RPC_URL=
@@ -338,7 +338,7 @@ OBNS_EVM_EXPLORER_TX_URL_TEMPLATE=
 OBNS_EVM_CONFIRMATION_TIMEOUT_SECONDS=120
 ```
 
-Contrats :
+Contracts:
 
 ```bash
 cd blockchain
