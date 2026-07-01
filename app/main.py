@@ -30,6 +30,7 @@ from app.routes.auth import router as auth_router
 from app.routes.admin import create_admin_router
 from app.routes.badge_constructor import router as badge_constructor_router
 from app.routes.issue import router as issue_router
+from app.routes.health import create_health_router
 from app.routes.public import create_console_router, create_openbadges_router, create_verification_api_router
 from app.routes.verify_pages import create_verify_pages_router
 from app.services.verification_view_service import format_display_date as _format_display_date
@@ -69,6 +70,7 @@ OB_CONTENT_TYPE = 'application/ld+json; charset=utf-8; profile="https://w3id.org
 app.include_router(auth_router)
 app.include_router(badge_constructor_router, dependencies=[Depends(require_admin)])
 app.include_router(issue_router)
+app.include_router(create_health_router(get_data_dir=lambda: DATA_BASE))
 
 
 # ---------------------------------------------------------------------------
